@@ -154,8 +154,8 @@ public final class GraviSuitContraGameTests {
         h.assertTrue(!tool.powered(drill), "empty tool is unpowered");
         h.assertTrue(tool.getDestroySpeed(drill, Blocks.STONE.defaultBlockState()) == 1F, "unpowered digs at hand speed");
         h.assertTrue(!tool.isCorrectToolForDrops(drill, Blocks.STONE.defaultBlockState()), "unpowered drops nothing");
-        tool.setEnergy(drill, 1_000_000D);
-        near(h, energy(drill), 400_000D, "clamped to capacity");
+        tool.insertEnergy(drill, 1_000_000D, false);
+        near(h, energy(drill), 400_000D, "charging stops at capacity");
         h.succeed();
     }
 
