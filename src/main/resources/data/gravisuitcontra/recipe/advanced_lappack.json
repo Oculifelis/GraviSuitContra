@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "P": "ftbic:carbon_plate",
+    "C": "ftbic:advanced_circuit",
+    "K": "ftbic:energy_crystal",
+    "B": "ftbic:hv_battery"
+  },
+  "pattern": [
+    "PCP",
+    "KBK",
+    "P P"
+  ],
+  "result": {
+    "id": "gravisuitcontra:advanced_lappack"
+  },
+  "show_notification": false
+}

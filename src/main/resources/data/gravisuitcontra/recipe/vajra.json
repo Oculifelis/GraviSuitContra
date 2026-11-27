@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "ftbic:iridium_alloy",
+    "V": "gravisuitcontra:vajra_core",
+    "S": "gravisuitcontra:superconductor",
+    "K": "ftbic:ev_battery",
+    "C": "ftbic:iridium_circuit"
+  },
+  "pattern": [
+    "IVI",
+    "SKS",
+    "ICI"
+  ],
+  "result": {
+    "id": "gravisuitcontra:vajra"
+  },
+  "show_notification": false
+}

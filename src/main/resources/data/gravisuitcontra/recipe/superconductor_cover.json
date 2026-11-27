@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "ftbic:advanced_alloy",
+    "C": "ftbic:carbon_plate",
+    "I": "ftbic:iridium_plate"
+  },
+  "pattern": [
+    "ACA",
+    "III",
+    "ACA"
+  ],
+  "result": {
+    "id": "gravisuitcontra:superconductor_cover",
+    "count": 3
+  },
+  "show_notification": false
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "gravisuitcontra:superconductor",
+    "C": "ftbic:iridium_circuit",
+    "A": "ftbic:antimatter_crystal",
+    "L": "gravisuitcontra:ultimate_lappack"
+  },
+  "pattern": [
+    "SCS",
+    "ALA",
+    "S S"
+  ],
+  "result": {
+    "id": "gravisuitcontra:epic_lappack"
+  },
+  "show_notification": false
+}

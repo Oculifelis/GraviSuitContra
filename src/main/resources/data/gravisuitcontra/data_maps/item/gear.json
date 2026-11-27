@@ -1,0 +1,148 @@
+{
+  "values": {
+    "gravisuitcontra:gravitation_chestplate": {
+      "capacity": 30000000.0,
+      "transfer": 2048.0,
+      "flight": {
+        "flight_cost": 25.0,
+        "hover_cost": 0.0,
+        "thrust": 0.0,
+        "max_climb": 0.4,
+        "hover_fall": 0.1,
+        "fly_speed": 0.1
+      },
+      "shield": {
+        "idle_cost": 40.0,
+        "damage_cost": 20000.0,
+        "death_cost": 2000000.0
+      }
+    },
+    "gravisuitcontra:advanced_jetpack": {
+      "capacity": 3000000.0,
+      "flight": {
+        "flight_cost": 10.0,
+        "hover_cost": 3.0,
+        "thrust": 0.15,
+        "max_climb": 0.45,
+        "hover_fall": 0.12,
+        "fly_speed": 0.05
+      }
+    },
+    "gravisuitcontra:advanced_carbon_chestplate": {
+      "capacity": 3000000.0,
+      "flight": {
+        "flight_cost": 10.0,
+        "hover_cost": 3.0,
+        "thrust": 0.15,
+        "max_climb": 0.45,
+        "hover_fall": 0.12,
+        "fly_speed": 0.05
+      }
+    },
+    "gravisuitcontra:advanced_lappack": {
+      "capacity": 3000000.0,
+      "transfer": 512.0
+    },
+    "gravisuitcontra:ultimate_lappack": {
+      "capacity": 60000000.0,
+      "transfer": 2048.0
+    },
+    "gravisuitcontra:epic_lappack": {
+      "capacity": 600000000.0,
+      "transfer": 8192.0
+    },
+    "gravisuitcontra:advanced_drill": {
+      "capacity": 400000.0,
+      "use_cost": 80.0,
+      "dig_speed": 16.0,
+      "xp_factor": 200.0,
+      "modes": [
+        {
+          "name": "normal",
+          "radius": 0,
+          "speed": 1.0,
+          "cost": 1.0,
+          "level": 0
+        },
+        {
+          "name": "low_power",
+          "radius": 0,
+          "speed": 0.5,
+          "cost": 0.4,
+          "level": 0
+        },
+        {
+          "name": "fine",
+          "radius": 0,
+          "speed": 0.15,
+          "cost": 1.0,
+          "level": 0
+        },
+        {
+          "name": "big_holes",
+          "radius": 1,
+          "speed": 0.4,
+          "cost": 1.0,
+          "level": 0
+        },
+        {
+          "name": "are_you_serious",
+          "radius": 2,
+          "speed": 0.25,
+          "cost": 1.0,
+          "level": 1
+        },
+        {
+          "name": "world_shatterer",
+          "radius": 3,
+          "speed": 0.15,
+          "cost": 1.0,
+          "level": 2
+        }
+      ]
+    },
+    "gravisuitcontra:advanced_chainsaw": {
+      "capacity": 400000.0,
+      "use_cost": 80.0,
+      "dig_speed": 14.0,
+      "max_blocks": 256,
+      "modes": [
+        {
+          "name": "normal",
+          "radius": 0,
+          "speed": 1.0,
+          "cost": 1.0,
+          "level": 0
+        },
+        {
+          "name": "treecapitator",
+          "radius": 0,
+          "speed": 1.0,
+          "cost": 1.0,
+          "level": 0
+        }
+      ]
+    },
+    "gravisuitcontra:vajra": {
+      "capacity": 3000000.0,
+      "use_cost": 3000.0,
+      "dig_speed": 2000.0,
+      "modes": [
+        {
+          "name": "normal",
+          "radius": 0,
+          "speed": 1.0,
+          "cost": 1.0,
+          "level": 0
+        },
+        {
+          "name": "silk",
+          "radius": 0,
+          "speed": 1.0,
+          "cost": 1.0,
+          "level": 0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "ftbic:iridium_plate",
+    "X": "minecraft:diamond_axe",
+    "C": "ftbic:advanced_circuit",
+    "B": "ftbic:hv_battery",
+    "A": "ftbic:advanced_alloy",
+    "O": "ftbic:overclocker_upgrade"
+  },
+  "pattern": [
+    "IXI",
+    "CBC",
+    "AOA"
+  ],
+  "result": {
+    "id": "gravisuitcontra:advanced_chainsaw"
+  },
+  "show_notification": false
+}

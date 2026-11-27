@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": "ftbic:copper_coil",
+    "S": "gravisuitcontra:superconductor",
+    "M": "gravisuitcontra:magnetron",
+    "K": "gravisuitcontra:cooling_core"
+  },
+  "pattern": [
+    "CSC",
+    "MKM",
+    "CSC"
+  ],
+  "result": {
+    "id": "gravisuitcontra:gravitation_engine"
+  },
+  "show_notification": false
+}

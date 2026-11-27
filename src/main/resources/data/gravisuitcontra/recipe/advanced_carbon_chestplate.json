@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "J": "gravisuitcontra:advanced_jetpack",
+    "A": "ftbic:carbon_chestplate",
+    "C": "ftbic:advanced_circuit"
+  },
+  "pattern": [
+    "J",
+    "A",
+    "C"
+  ],
+  "result": {
+    "id": "gravisuitcontra:advanced_carbon_chestplate"
+  },
+  "show_notification": false
+}

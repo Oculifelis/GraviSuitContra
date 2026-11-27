@@ -1,0 +1,318 @@
+package com.oculifelis.gravisuitcontra.gametest;
+
+import com.mojang.authlib.GameProfile;
+import com.oculifelis.gravisuitcontra.GraviSuitContra;
+import com.oculifelis.gravisuitcontra.data.GearStats;
+import com.oculifelis.gravisuitcontra.item.ElectricToolItem;
+import com.oculifelis.gravisuitcontra.item.VajraItem;
+import com.oculifelis.gravisuitcontra.logic.GearEvents;
+import com.oculifelis.gravisuitcontra.logic.JetpackLogic;
+import com.oculifelis.gravisuitcontra.registry.ModComponents;
+import com.oculifelis.gravisuitcontra.registry.ModItems;
+import dev.ftb.mods.ftbic.util.EnergyItemHandler;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.FunctionGameTestInstance;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
+
+@EventBusSubscriber(modid = GraviSuitContra.MODID)
+public final class GraviSuitContraGameTests {
+    private static final Map<String, Consumer<GameTestHelper>> TESTS = new LinkedHashMap<>();
+
+    static {
+        TESTS.put("data_loaded", GraviSuitContraGameTests::dataLoaded);
+        TESTS.put("recipes_present", GraviSuitContraGameTests::recipesPresent);
+        TESTS.put("energy_charge_drain", GraviSuitContraGameTests::energyChargeDrain);
+        TESTS.put("flight_toggle", GraviSuitContraGameTests::flightToggle);
+        TESTS.put("jetpack_thrust_hover", GraviSuitContraGameTests::jetpackThrustHover);
+        TESTS.put("quantum_shield", GraviSuitContraGameTests::quantumShield);
+        TESTS.put("drill_levels", GraviSuitContraGameTests::drillLevels);
+        TESTS.put("drill_area", GraviSuitContraGameTests::drillArea);
+        TESTS.put("treecapitator", GraviSuitContraGameTests::treecapitator);
+        TESTS.put("lappack_charging", GraviSuitContraGameTests::lappackCharging);
+        TESTS.put("vajra_silk", GraviSuitContraGameTests::vajraSilk);
+    }
+
+    private GraviSuitContraGameTests() {}
+
+    @SubscribeEvent
+    public static void registerFunctions(RegisterEvent event) {
+        event.register(Registries.TEST_FUNCTION, helper -> TESTS.forEach((name, body) -> helper.register(GraviSuitContra.id(name), body)));
+    }
+
+    @SubscribeEvent
+    public static void registerTests(RegisterGameTestsEvent event) {
+        TESTS.forEach((name, body) -> {
+            Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(GraviSuitContra.id("env_" + name),
+                    new TestEnvironmentDefinition.AllOf(List.of()));
+            event.registerTest(GraviSuitContra.id(name), new FunctionGameTestInstance(
+                    ResourceKey.create(Registries.TEST_FUNCTION, GraviSuitContra.id(name)),
+                    new TestData<>(env, GraviSuitContra.id("platform"), 60, 0, true)));
+        });
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private static ServerPlayer player(GameTestHelper h, String tag) {
+        String name = "gsc_" + tag;
+        ServerPlayer sp = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name));
+        sp.setGameMode(GameType.SURVIVAL);
+        for (EquipmentSlot slot : EquipmentSlot.values()) sp.setItemSlot(slot, ItemStack.EMPTY);
+        sp.getInventory().clearContent();
+        sp.getAbilities().mayfly = false;
+        sp.getAbilities().flying = false;
+        BlockPos at = h.absolutePos(new BlockPos(1, 2, 1));
+        sp.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 0F);
+        return sp;
+    }
+
+    private static ItemStack charged(Item item, double energy) {
+        ItemStack stack = new ItemStack(item);
+        ((EnergyItemHandler) item).setEnergy(stack, energy);
+        return stack;
+    }
+
+    private static double energy(ItemStack stack) {
+        return ((EnergyItemHandler) stack.getItem()).getEnergy(stack);
+    }
+
+    private static Item ftbic(String path) {
+        return BuiltInRegistries.ITEM.getOptional(Identifier.fromNamespaceAndPath("ftbic", path))
+                .orElseThrow(() -> new IllegalStateException("missing ftbic:" + path));
+    }
+
+    private static void near(GameTestHelper h, double actual, double expected, String what) {
+        h.assertTrue(Math.abs(actual - expected) < 1e-6, what + ": expected " + expected + " got " + actual);
+    }
+
+    // ---------------------------------------------------------------- tests
+
+    private static void dataLoaded(GameTestHelper h) {
+        List<Item> energyItems = ModItems.ENERGY_ITEMS.stream().<Item>map(d -> d.get()).toList();
+        h.assertValueEqual(energyItems.size(), 9, "energy items");
+        for (Item item : energyItems) {
+            h.assertTrue(GearStats.lookup(item).isPresent(), "data map entry for " + BuiltInRegistries.ITEM.getKey(item));
+        }
+        GearStats drill = GearStats.lookup(ModItems.ADVANCED_DRILL.get()).orElseThrow();
+        near(h, drill.capacity(), 400_000D, "drill capacity");
+        h.assertValueEqual(drill.modes().size(), 6, "drill modes");
+        h.assertTrue(GearStats.lookup(ModItems.GRAVITATION_CHESTPLATE.get()).orElseThrow().shield().isPresent(), "chestplate shield");
+        h.assertValueEqual(GearStats.lookup(ModItems.ADVANCED_CHAINSAW.get()).orElseThrow().maxBlocks(), 256, "chainsaw max blocks");
+        h.succeed();
+    }
+
+    private static void recipesPresent(GameTestHelper h) {
+        var recipes = h.getLevel().getServer().getRecipeManager();
+        for (var item : ModItems.ALL) {
+            Identifier id = item.getId();
+            h.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id)).isPresent(), "recipe " + id);
+        }
+        h.succeed();
+    }
+
+    private static void energyChargeDrain(GameTestHelper h) {
+        ItemStack drill = new ItemStack(ModItems.ADVANCED_DRILL.get());
+        ElectricToolItem tool = (ElectricToolItem) drill.getItem();
+        near(h, tool.getEnergyCapacity(drill), 400_000D, "capacity from data map");
+        near(h, tool.insertEnergy(drill, 1_000D, false), 1_000D, "inserted");
+        near(h, energy(drill), 1_000D, "stored");
+        h.assertTrue(tool.useBlock(drill), "use with energy");
+        near(h, energy(drill), 920D, "normal mode drain");
+        tool.cycleMode(drill); // low power
+        h.assertValueEqual(tool.mode(drill).name(), "low_power", "second mode");
+        h.assertTrue(tool.useBlock(drill), "use in low power");
+        near(h, energy(drill), 888D, "low power drain");
+        tool.setEnergy(drill, 10D);
+        h.assertTrue(!tool.powered(drill), "empty tool is unpowered");
+        h.assertTrue(tool.getDestroySpeed(drill, Blocks.STONE.defaultBlockState()) == 1F, "unpowered digs at hand speed");
+        h.assertTrue(!tool.isCorrectToolForDrops(drill, Blocks.STONE.defaultBlockState()), "unpowered drops nothing");
+        tool.setEnergy(drill, 1_000_000D);
+        near(h, energy(drill), 400_000D, "clamped to capacity");
+        h.succeed();
+    }
+
+    private static void flightToggle(GameTestHelper h) {
+        ServerPlayer sp = player(h, "flight");
+        sp.setItemSlot(EquipmentSlot.CHEST, charged(ModItems.GRAVITATION_CHESTPLATE.get(), 1_000D));
+        GearEvents.tickFlight(sp);
+        h.assertTrue(!sp.getAbilities().mayfly, "no flight while off");
+        GearEvents.handleKey(sp, 0);
+        ItemStack chest = sp.getItemBySlot(EquipmentSlot.CHEST);
+        h.assertTrue(chest.getOrDefault(ModComponents.FLIGHT.get(), false), "key turns flight on");
+        GearEvents.tickFlight(sp);
+        h.assertTrue(sp.getAbilities().mayfly, "flight granted");
+        h.assertTrue(sp.getAbilities().getFlyingSpeed() == 0.1F, "fly speed from data");
+        near(h, energy(chest), 1_000D, "no drain on the ground");
+        sp.getAbilities().flying = true;
+        GearEvents.tickFlight(sp);
+        near(h, energy(chest), 975D, "drain while flying");
+        ((EnergyItemHandler) chest.getItem()).setEnergy(chest, 10D);
+        GearEvents.tickFlight(sp);
+        h.assertTrue(!sp.getAbilities().mayfly && !sp.getAbilities().flying, "flight taken when empty");
+        h.assertTrue(sp.getAbilities().getFlyingSpeed() == GearEvents.DEFAULT_FLY_SPEED, "fly speed restored");
+        h.assertTrue(!sp.getPersistentData().getBooleanOr(GearEvents.FLIGHT_FLAG, false), "flag cleared");
+        h.succeed();
+    }
+
+    private static void jetpackThrustHover(GameTestHelper h) {
+        ServerPlayer sp = player(h, "jetpack");
+        sp.setItemSlot(EquipmentSlot.CHEST, charged(ModItems.ADVANCED_JETPACK.get(), 1_000D));
+        ItemStack chest = sp.getItemBySlot(EquipmentSlot.CHEST);
+        sp.setDeltaMovement(0D, 0D, 0D);
+        sp.fallDistance = 5D;
+        h.assertTrue(JetpackLogic.tick(sp, true, true), "thrust");
+        near(h, sp.getDeltaMovement().y, 0.15D, "thrust speed");
+        near(h, energy(chest), 990D, "thrust drain");
+        h.assertTrue(sp.fallDistance == 0D, "fall distance cleared");
+        sp.setOnGround(false);
+        sp.setDeltaMovement(0D, -1D, 0D);
+        h.assertTrue(!JetpackLogic.tick(sp, false, true), "no hover while off");
+        GearEvents.handleKey(sp, 0);
+        h.assertTrue(chest.getOrDefault(ModComponents.HOVER.get(), false), "key turns hover on");
+        h.assertTrue(JetpackLogic.tick(sp, false, true), "hover");
+        near(h, sp.getDeltaMovement().y, -0.12D, "hover fall speed");
+        near(h, energy(chest), 987D, "hover drain");
+        ItemStack carbon = charged(ModItems.ADVANCED_CARBON_CHESTPLATE.get(), 5D);
+        sp.setItemSlot(EquipmentSlot.CHEST, carbon);
+        h.assertTrue(!JetpackLogic.tick(sp, true, true), "no thrust without energy");
+        h.succeed();
+    }
+
+    private static void quantumShield(GameTestHelper h) {
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 4));
+        zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ftbic("quantum_helmet")));
+        zombie.setItemSlot(EquipmentSlot.LEGS, new ItemStack(ftbic("quantum_leggings")));
+        zombie.setItemSlot(EquipmentSlot.FEET, new ItemStack(ftbic("quantum_boots")));
+        ItemStack chest = charged(ModItems.GRAVITATION_CHESTPLATE.get(), 2_500_000D);
+        chest.set(ModComponents.SHIELD.get(), true);
+        zombie.setItemSlot(EquipmentSlot.CHEST, chest);
+        h.assertTrue(GearEvents.wearsShieldSet(zombie), "full set");
+        float health = zombie.getHealth();
+        zombie.hurtServer(h.getLevel(), h.getLevel().damageSources().generic(), 5F);
+        h.assertTrue(zombie.getHealth() == health, "damage stopped");
+        near(h, energy(zombie.getItemBySlot(EquipmentSlot.CHEST)), 2_400_000D, "damage drain");
+        // 200 damage costs more than is stored, so it lands, and the death save pays instead.
+        zombie.invulnerableTime = 0;
+        zombie.hurtServer(h.getLevel(), h.getLevel().damageSources().generic(), 200F);
+        h.assertTrue(zombie.isAlive(), "death prevented");
+        near(h, energy(zombie.getItemBySlot(EquipmentSlot.CHEST)), 400_000D, "death drain");
+        h.succeed();
+    }
+
+    private static void drillLevels(GameTestHelper h) {
+        ItemStack drill = charged(ModItems.ADVANCED_DRILL.get(), 1_000D);
+        ElectricToolItem tool = (ElectricToolItem) drill.getItem();
+        h.assertValueEqual(tool.level(drill), 0, "starts at level 0");
+        for (int i = 0; i < 6; i++) {
+            h.assertTrue(tool.cycleMode(drill).level() == 0, "level 0 skips locked modes");
+        }
+        drill.set(ModComponents.XP.get(), 200);
+        h.assertValueEqual(tool.level(drill), 1, "200 xp is level 1");
+        drill.set(ModComponents.MODE.get(), 3);
+        h.assertValueEqual(tool.cycleMode(drill).name(), "are_you_serious", "level 1 unlocks are you serious");
+        h.assertValueEqual(tool.cycleMode(drill).name(), "normal", "world shatterer still locked");
+        drill.set(ModComponents.XP.get(), 800);
+        h.assertValueEqual(tool.level(drill), 2, "800 xp is level 2");
+        drill.set(ModComponents.MODE.get(), 4);
+        h.assertValueEqual(tool.cycleMode(drill).name(), "world_shatterer", "level 2 unlocks world shatterer");
+        h.succeed();
+    }
+
+    private static void drillArea(GameTestHelper h) {
+        ServerPlayer sp = player(h, "drill");
+        ItemStack drill = charged(ModItems.ADVANCED_DRILL.get(), 100_000D);
+        drill.set(ModComponents.MODE.get(), 3); // big holes, radius 1
+        sp.setItemInHand(InteractionHand.MAIN_HAND, drill);
+        for (int x = 3; x <= 5; x++) for (int y = 2; y <= 4; y++) h.setBlock(new BlockPos(x, y, 5), Blocks.STONE);
+        h.setBlock(new BlockPos(5, 4, 5), Blocks.BEDROCK);
+        BlockPos center = h.absolutePos(new BlockPos(4, 3, 5));
+        int broken = GearEvents.breakArea(sp, center, Direction.NORTH);
+        h.assertValueEqual(broken, 7, "extra blocks broken");
+        h.assertBlockPresent(Blocks.STONE, new BlockPos(4, 3, 5));
+        h.assertBlockPresent(Blocks.AIR, new BlockPos(3, 2, 5));
+        h.assertBlockPresent(Blocks.BEDROCK, new BlockPos(5, 4, 5));
+        ItemStack held = sp.getMainHandItem();
+        h.assertValueEqual(held.getOrDefault(ModComponents.XP.get(), 0), 7, "experience per extra block");
+        near(h, energy(held), 100_000D - 7 * 80D, "energy per extra block");
+        h.succeed();
+    }
+
+    private static void treecapitator(GameTestHelper h) {
+        ServerPlayer sp = player(h, "saw");
+        ItemStack saw = charged(ModItems.ADVANCED_CHAINSAW.get(), 100_000D);
+        saw.set(ModComponents.MODE.get(), 1);
+        sp.setItemInHand(InteractionHand.MAIN_HAND, saw);
+        for (int y = 2; y <= 5; y++) h.setBlock(new BlockPos(6, y, 6), Blocks.OAK_LOG);
+        h.setBlock(new BlockPos(7, 5, 6), Blocks.OAK_LOG);
+        h.setBlock(new BlockPos(6, 6, 6), Blocks.OAK_LEAVES);
+        h.setBlock(new BlockPos(2, 2, 6), Blocks.OAK_LOG);
+        sp.gameMode.destroyBlock(h.absolutePos(new BlockPos(6, 2, 6)));
+        for (int y = 2; y <= 5; y++) h.assertBlockPresent(Blocks.AIR, new BlockPos(6, y, 6));
+        h.assertBlockPresent(Blocks.AIR, new BlockPos(7, 5, 6));
+        h.assertBlockPresent(Blocks.OAK_LEAVES, new BlockPos(6, 6, 6));
+        h.assertBlockPresent(Blocks.OAK_LOG, new BlockPos(2, 2, 6));
+        near(h, energy(sp.getMainHandItem()), 100_000D - 5 * 80D, "energy per log");
+        h.succeed();
+    }
+
+    private static void lappackCharging(GameTestHelper h) {
+        ServerPlayer sp = player(h, "lappack");
+        sp.setItemSlot(EquipmentSlot.CHEST, charged(ModItems.ADVANCED_LAPPACK.get(), 10_000D));
+        ItemStack drill = charged(ModItems.ADVANCED_DRILL.get(), 0D);
+        ItemStack battery = new ItemStack(ftbic("lv_battery"));
+        ItemStack spare = charged(ModItems.ULTIMATE_LAPPACK.get(), 0D);
+        sp.getInventory().setItem(0, drill);
+        sp.getInventory().setItem(1, battery);
+        sp.getInventory().setItem(2, spare);
+        near(h, GearEvents.tickCharging(sp), 512D, "moved per tick");
+        near(h, energy(sp.getInventory().getItem(0)), 512D, "drill charged");
+        near(h, energy(sp.getItemBySlot(EquipmentSlot.CHEST)), 10_000D - 512D, "lappack drained");
+        near(h, energy(sp.getInventory().getItem(1)), 0D, "batteries left alone");
+        near(h, energy(sp.getInventory().getItem(2)), 0D, "other packs left alone");
+        h.succeed();
+    }
+
+    private static void vajraSilk(GameTestHelper h) {
+        ItemStack vajra = charged(ModItems.VAJRA.get(), 1_000_000D);
+        VajraItem item = (VajraItem) vajra.getItem();
+        var silk = h.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH);
+        item.syncSilk(vajra, h.getLevel());
+        h.assertValueEqual(EnchantmentHelper.getItemEnchantmentLevel(silk, vajra), 0, "no silk in normal mode");
+        h.assertValueEqual(item.cycleMode(vajra).name(), VajraItem.SILK, "silk mode");
+        item.syncSilk(vajra, h.getLevel());
+        h.assertValueEqual(EnchantmentHelper.getItemEnchantmentLevel(silk, vajra), 1, "silk touch on");
+        item.cycleMode(vajra);
+        item.syncSilk(vajra, h.getLevel());
+        h.assertValueEqual(EnchantmentHelper.getItemEnchantmentLevel(silk, vajra), 0, "silk touch off");
+        h.assertTrue(item.getDestroySpeed(vajra, Blocks.OBSIDIAN.defaultBlockState()) >= 2_000F, "vajra speed");
+        h.succeed();
+    }
+}

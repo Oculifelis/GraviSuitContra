@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "P": "ftbic:carbon_plate",
+    "C": "ftbic:advanced_circuit",
+    "E": "gravisuitcontra:engine_booster",
+    "B": "ftbic:hv_battery"
+  },
+  "pattern": [
+    "PCP",
+    "EBE",
+    "P P"
+  ],
+  "result": {
+    "id": "gravisuitcontra:advanced_jetpack"
+  },
+  "show_notification": false
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "ftbic:iridium_plate",
+    "D": "minecraft:diamond",
+    "C": "ftbic:advanced_circuit",
+    "B": "ftbic:hv_battery",
+    "A": "ftbic:advanced_alloy",
+    "O": "ftbic:overclocker_upgrade"
+  },
+  "pattern": [
+    "IDI",
+    "CBC",
+    "AOA"
+  ],
+  "result": {
+    "id": "gravisuitcontra:advanced_drill"
+  },
+  "show_notification": false
+}
