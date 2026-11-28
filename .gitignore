@@ -6,9 +6,5 @@ run-gametest/
 *.log
 *.out
 libs/
-/AGENTS.md
-/CLAUDE.md
-/DECISIONS.md
-/NOTES.md
 .idea/
 __pycache__/
