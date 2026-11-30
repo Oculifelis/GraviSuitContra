@@ -30,6 +30,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -57,6 +58,7 @@ public final class GraviSuitContraGameTests {
         TESTS.put("drill_levels", GraviSuitContraGameTests::drillLevels);
         TESTS.put("drill_area", GraviSuitContraGameTests::drillArea);
         TESTS.put("treecapitator", GraviSuitContraGameTests::treecapitator);
+        TESTS.put("chainsaw_shears", GraviSuitContraGameTests::chainsawShears);
         TESTS.put("lappack_charging", GraviSuitContraGameTests::lappackCharging);
         TESTS.put("vajra_silk", GraviSuitContraGameTests::vajraSilk);
     }
@@ -280,6 +282,23 @@ public final class GraviSuitContraGameTests {
         h.assertBlockPresent(Blocks.OAK_LEAVES, new BlockPos(6, 6, 6));
         h.assertBlockPresent(Blocks.OAK_LOG, new BlockPos(2, 2, 6));
         near(h, energy(sp.getMainHandItem()), 100_000D - 5 * 80D, "energy per log");
+        h.succeed();
+    }
+
+    private static void chainsawShears(GameTestHelper h) {
+        ServerPlayer sp = player(h, "shears");
+        ItemStack saw = charged(ModItems.ADVANCED_CHAINSAW.get(), 1_000D);
+        sp.setItemInHand(InteractionHand.MAIN_HAND, saw);
+        Sheep sheep = h.spawnWithNoFreeWill(EntityType.SHEEP, new BlockPos(3, 2, 3));
+        h.assertTrue(!sheep.isSheared(), "sheep starts woolly");
+        h.assertTrue(saw.getItem().interactLivingEntity(saw, sp, sheep, InteractionHand.MAIN_HAND).consumesAction(), "shear accepted");
+        h.assertTrue(sheep.isSheared(), "sheep sheared");
+        near(h, energy(saw), 920D, "energy per shear");
+        h.assertTrue(!saw.getItem().interactLivingEntity(saw, sp, sheep, InteractionHand.MAIN_HAND).consumesAction(), "bare sheep refused");
+        Sheep second = h.spawnWithNoFreeWill(EntityType.SHEEP, new BlockPos(5, 2, 3));
+        ((EnergyItemHandler) saw.getItem()).setEnergy(saw, 10D);
+        h.assertTrue(!saw.getItem().interactLivingEntity(saw, sp, second, InteractionHand.MAIN_HAND).consumesAction(), "empty saw refused");
+        h.assertTrue(!second.isSheared(), "second sheep keeps wool");
         h.succeed();
     }
 
