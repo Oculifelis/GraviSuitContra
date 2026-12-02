@@ -1,5 +1,7 @@
 # GraviSuit Contra
 
+![GraviSuit Contra](https://raw.githubusercontent.com/Oculifelis/mod-media/main/gravisuitcontra/banner.png)
+
 Endgame powered gear for FTB Industrial Contraptions on Minecraft 26.1.2 (NeoForge).
 
 ## Requirements
