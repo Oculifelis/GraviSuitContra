@@ -7,8 +7,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Diamond-level pickaxe and shovel. Area modes unlock as the drill gains levels from area mining. */
 public class DrillItem extends ElectricToolItem {
-    public DrillItem(Properties props, EnergyTier tier, GearStats defaults) {
-        super(props, tier, defaults);
+    public DrillItem(Properties props, EnergyTier tier, GearStats defaults, double attackDamage, double attackSpeed) {
+        super(props, tier, defaults, attackDamage, attackSpeed);
     }
 
     @Override

@@ -9,18 +9,21 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.neoforged.neoforge.common.IShearable;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.ItemAbility;
 
-/** Cuts wood, leaves, wool and webs, and shears sheep. The treecapitator mode fells a whole tree from one log. */
+/** Cuts wood, leaves, wool and webs, and shears sheep and shearable blocks. The treecapitator mode fells a whole tree from one log. */
 public class ChainsawItem extends ElectricToolItem {
     public static final String TREECAPITATOR = "treecapitator";
 
-    public ChainsawItem(Properties props, EnergyTier tier, GearStats defaults) {
-        super(props, tier, defaults);
+    public ChainsawItem(Properties props, EnergyTier tier, GearStats defaults, double attackDamage, double attackSpeed) {
+        super(props, tier, defaults, attackDamage, attackSpeed);
     }
 
     @Override
@@ -34,8 +37,8 @@ public class ChainsawItem extends ElectricToolItem {
     }
 
     @Override
-    public void postHurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        if (!attacker.level().isClientSide()) useBlock(stack);
+    public boolean canPerformAction(ItemInstance stack, ItemAbility ability) {
+        return stack instanceof ItemStack s && powered(s) && ItemAbilities.DEFAULT_SHEARS_ACTIONS.contains(ability);
     }
 
     /** Shears sheep and other shearable mobs for the cost of one block. */
@@ -48,7 +51,7 @@ public class ChainsawItem extends ElectricToolItem {
         List<ItemStack> drops = target.onSheared(player, stack, level, pos);
         if (level instanceof ServerLevel server) {
             for (ItemStack drop : drops) target.spawnShearedDrop(server, pos, drop);
-            useBlock(stack);
+            if (!player.isCreative()) useBlock(stack);
         }
         entity.gameEvent(GameEvent.SHEAR, player);
         return InteractionResult.SUCCESS;

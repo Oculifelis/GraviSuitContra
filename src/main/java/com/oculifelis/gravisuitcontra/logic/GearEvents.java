@@ -9,6 +9,8 @@ import com.oculifelis.gravisuitcontra.item.GravitationChestplateItem;
 import com.oculifelis.gravisuitcontra.item.JetpackGear;
 import com.oculifelis.gravisuitcontra.registry.ModComponents;
 import dev.ftb.mods.ftbic.item.BatteryItem;
+import dev.ftb.mods.ftbic.item.FTBICItems;
+import dev.ftb.mods.ftbic.util.BatterySlotHelper;
 import dev.ftb.mods.ftbic.util.EnergyItemHandler;
 import java.util.ArrayDeque;
 import java.util.Collections;
@@ -34,10 +36,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -56,9 +59,9 @@ public final class GearEvents {
 
     public static void register(IEventBus bus) {
         bus.addListener(GearEvents::onPlayerTick);
-        bus.addListener(GearEvents::onIncomingDamage);
+        bus.addListener(EventPriority.HIGH, GearEvents::onDamage);
         bus.addListener(GearEvents::onDeath);
-        bus.addListener(GearEvents::onBreak);
+        bus.addListener(EventPriority.LOWEST, GearEvents::onBreak);
     }
 
     // ---------------------------------------------------------------- ticking
@@ -75,7 +78,11 @@ public final class GearEvents {
     public static void tickFlight(ServerPlayer sp) {
         boolean granted = sp.getPersistentData().getBooleanOr(FLIGHT_FLAG, false);
         if (sp.isCreative() || sp.isSpectator()) {
-            if (granted) sp.getPersistentData().remove(FLIGHT_FLAG);
+            if (granted) {
+                sp.getAbilities().setFlyingSpeed(DEFAULT_FLY_SPEED);
+                sp.getPersistentData().remove(FLIGHT_FLAG);
+                sp.onUpdateAbilities();
+            }
             return;
         }
         ItemStack chest = sp.getItemBySlot(EquipmentSlot.CHEST);
@@ -95,16 +102,29 @@ public final class GearEvents {
                 sp.onUpdateAbilities();
             }
             if (abilities.flying) {
-                item.setEnergy(chest, Math.max(0D, item.getEnergy(chest) - flight.flightCost()));
+                double next = Math.max(0D, item.getEnergy(chest) - flight.flightCost());
+                item.setEnergy(chest, next);
                 sp.resetFallDistance();
+                if (next < flight.flightCost()) {
+                    revokeFlight(sp, false);
+                }
             }
         } else if (granted) {
+            boolean ftbicQuantumFlight = chest.is(FTBICItems.QUANTUM_CHESTPLATE.get())
+                    && chest.getItem() instanceof EnergyItemHandler h && h.getEnergy(chest) > 0D;
+            revokeFlight(sp, ftbicQuantumFlight);
+        }
+    }
+
+    private static void revokeFlight(ServerPlayer sp, boolean keepMayfly) {
+        var abilities = sp.getAbilities();
+        if (!keepMayfly) {
             abilities.mayfly = false;
             abilities.flying = false;
-            abilities.setFlyingSpeed(DEFAULT_FLY_SPEED);
-            sp.getPersistentData().remove(FLIGHT_FLAG);
-            sp.onUpdateAbilities();
         }
+        abilities.setFlyingSpeed(DEFAULT_FLY_SPEED);
+        sp.getPersistentData().remove(FLIGHT_FLAG);
+        sp.onUpdateAbilities();
     }
 
     /** A worn pack with a transfer rate charges the wearer's other energy items. Returns Zaps moved. */
@@ -130,11 +150,15 @@ public final class GearEvents {
 
     private static double chargeOne(ItemStack stack, double max, Set<ItemStack> seen) {
         if (stack.isEmpty() || !seen.add(stack)) return 0D;
-        if (!(stack.getItem() instanceof EnergyItemHandler target) || !target.canInsertEnergy()) return 0D;
-        if (stack.getItem() instanceof BatteryItem || isCharger(stack) || target.isCreativeEnergyItem()) return 0D;
-        double need = target.getEnergyCapacity(stack) - target.getEnergy(stack);
-        if (need <= 0D) return 0D;
-        return target.insertEnergy(stack, Math.min(need, max), false);
+        if (stack.getItem() instanceof EnergyItemHandler target) {
+            if (!target.canInsertEnergy() || stack.getItem() instanceof BatteryItem || isCharger(stack) || target.isCreativeEnergyItem()) {
+                return 0D;
+            }
+            double need = target.getEnergyCapacity(stack) - target.getEnergy(stack);
+            if (need <= 0D) return 0D;
+            return target.insertEnergy(stack, Math.min(need, max), false);
+        }
+        return BatterySlotHelper.chargeForeignItem(stack, max);
     }
 
     public static boolean isCharger(ItemStack stack) {
@@ -171,23 +195,27 @@ public final class GearEvents {
         g.setEnergy(chest, g.getEnergy(chest) - shield.idleCost());
     }
 
-    private static void onIncomingDamage(LivingIncomingDamageEvent event) {
+    private static void onDamage(LivingDamageEvent.Pre event) {
         LivingEntity entity = event.getEntity();
         if (entity.level().isClientSide() || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        if (entity instanceof Player p && (p.isCreative() || p.isSpectator())) return;
+        float dmg = event.getNewDamage();
+        if (dmg <= 0F) return;
         GearStats.Shield shield = activeShield(entity);
         if (shield == null) return;
         ItemStack chest = entity.getItemBySlot(EquipmentSlot.CHEST);
         GravitationChestplateItem g = (GravitationChestplateItem) chest.getItem();
-        double cost = shield.damageCost() * event.getAmount();
+        double cost = shield.damageCost() * dmg;
         if (g.getEnergy(chest) >= cost) {
             g.setEnergy(chest, g.getEnergy(chest) - cost);
-            event.setCanceled(true);
+            event.setNewDamage(0F);
         }
     }
 
     private static void onDeath(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
         if (entity.level().isClientSide() || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        if (entity instanceof Player p && (p.isCreative() || p.isSpectator())) return;
         GearStats.Shield shield = activeShield(entity);
         if (shield == null || shield.deathCost() <= 0D) return;
         ItemStack chest = entity.getItemBySlot(EquipmentSlot.CHEST);
@@ -215,11 +243,18 @@ public final class GearEvents {
             if (held.getItem() instanceof ElectricToolItem tool) {
                 GearStats.Mode mode = tool.cycleMode(held);
                 sp.sendOverlayMessage(Component.translatable("message.gravisuitcontra.mode", ElectricToolItem.modeName(mode)));
-            } else if (chest.getItem() instanceof GravitationChestplateItem) {
+            } else if (chest.getItem() instanceof GravitationChestplateItem g) {
                 boolean on = chest.getOrDefault(ModComponents.SHIELD.get(), false);
-                if (!on && !wearsShieldSet(sp)) {
-                    sp.sendOverlayMessage(Component.translatable("message.gravisuitcontra.shield_needs_set"));
-                    return;
+                if (!on) {
+                    if (!wearsShieldSet(sp)) {
+                        sp.sendOverlayMessage(Component.translatable("message.gravisuitcontra.shield_needs_set"));
+                        return;
+                    }
+                    GearStats.Shield shield = GearStats.of(chest).shield().orElse(null);
+                    if (!sp.isCreative() && !sp.isSpectator() && (shield == null || g.getEnergy(chest) < shield.idleCost())) {
+                        sp.sendOverlayMessage(Component.translatable("message.gravisuitcontra.shield_down"));
+                        return;
+                    }
                 }
                 chest.set(ModComponents.SHIELD.get(), !on);
                 sp.sendOverlayMessage(Component.translatable("message.gravisuitcontra.shield", onOff(!on)));
@@ -274,6 +309,9 @@ public final class GearEvents {
         Level level = sp.level();
         float originHardness = level.getBlockState(pos).getDestroySpeed(level, pos);
         Direction.Axis axis = face.getAxis();
+        boolean creative = sp.isCreative();
+        // Reserve one block's cost for the origin block, which destroyBlock harvests and drains after BreakBlockEvent.
+        double minEnergy = creative ? 0D : tool.blockCost(held) * 2D;
         int count = 0;
         breaking = true;
         try {
@@ -285,17 +323,18 @@ public final class GearEvents {
                         case Y -> pos.offset(a, 0, b);
                         case Z -> pos.offset(a, b, 0);
                     };
+                    if (!level.isLoaded(p)) continue;
                     BlockState st = level.getBlockState(p);
                     if (st.isAir() || !tool.handles(st)) continue;
                     float hardness = st.getDestroySpeed(level, p);
                     if (hardness < 0F || hardness > originHardness + 1.5F) continue;
-                    if (!tool.powered(held)) return count;
+                    if (!creative && tool.getEnergy(held) < minEnergy) return count;
                     if (sp.gameMode.destroyBlock(p)) count++;
                 }
             }
         } finally {
             breaking = false;
-            if (count > 0 && GearStats.of(held).xpFactor() > 0D) {
+            if (!creative && count > 0 && GearStats.of(held).xpFactor() > 0D) {
                 held.set(ModComponents.XP.get(), held.getOrDefault(ModComponents.XP.get(), 0) + count);
             }
         }
@@ -308,6 +347,8 @@ public final class GearEvents {
         if (!(held.getItem() instanceof ElectricToolItem tool)) return 0;
         int max = Math.max(0, GearStats.of(held).maxBlocks());
         Level level = sp.level();
+        boolean creative = sp.isCreative();
+        double minEnergy = creative ? 0D : tool.blockCost(held) * 2D;
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         Set<BlockPos> visited = new HashSet<>();
         queue.add(origin);
@@ -322,8 +363,8 @@ public final class GearEvents {
                         for (int dz = -1; dz <= 1; dz++) {
                             if (dx == 0 && dy == 0 && dz == 0) continue;
                             BlockPos next = at.offset(dx, dy, dz);
-                            if (!visited.add(next) || !level.getBlockState(next).is(BlockTags.LOGS)) continue;
-                            if (count >= max || !tool.powered(held)) return count;
+                            if (!visited.add(next) || !level.isLoaded(next) || !level.getBlockState(next).is(BlockTags.LOGS)) continue;
+                            if (count >= max || (!creative && tool.getEnergy(held) < minEnergy)) return count;
                             if (sp.gameMode.destroyBlock(next)) {
                                 count++;
                                 queue.add(next);

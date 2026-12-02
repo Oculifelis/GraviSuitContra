@@ -18,6 +18,7 @@ import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
@@ -36,10 +37,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
@@ -61,6 +65,11 @@ public final class GraviSuitContraGameTests {
         TESTS.put("chainsaw_shears", GraviSuitContraGameTests::chainsawShears);
         TESTS.put("lappack_charging", GraviSuitContraGameTests::lappackCharging);
         TESTS.put("vajra_silk", GraviSuitContraGameTests::vajraSilk);
+        TESTS.put("jetpack_server_hover", GraviSuitContraGameTests::jetpackServerHover);
+        TESTS.put("flight_creative_speed_reset", GraviSuitContraGameTests::flightCreativeSpeedReset);
+        TESTS.put("shield_iframes", GraviSuitContraGameTests::shieldIframes);
+        TESTS.put("drill_area_reserve", GraviSuitContraGameTests::drillAreaReserve);
+        TESTS.put("unpowered_melee_and_shear", GraviSuitContraGameTests::unpoweredMeleeAndShear);
     }
 
     private GraviSuitContraGameTests() {}
@@ -322,16 +331,96 @@ public final class GraviSuitContraGameTests {
     private static void vajraSilk(GameTestHelper h) {
         ItemStack vajra = charged(ModItems.VAJRA.get(), 1_000_000D);
         VajraItem item = (VajraItem) vajra.getItem();
-        var silk = h.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH);
-        item.syncSilk(vajra, h.getLevel());
+        var lookup = h.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        var silk = lookup.getOrThrow(Enchantments.SILK_TOUCH);
+        var fortune = lookup.getOrThrow(Enchantments.FORTUNE);
         h.assertValueEqual(EnchantmentHelper.getItemEnchantmentLevel(silk, vajra), 0, "no silk in normal mode");
         h.assertValueEqual(item.cycleMode(vajra).name(), VajraItem.SILK, "silk mode");
-        item.syncSilk(vajra, h.getLevel());
-        h.assertValueEqual(EnchantmentHelper.getItemEnchantmentLevel(silk, vajra), 1, "silk touch on");
+        h.assertValueEqual(EnchantmentHelper.getItemEnchantmentLevel(silk, vajra), 1, "silk touch active immediately");
+        h.assertValueEqual(vajra.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).getLevel(silk), 0, "no synthetic stored silk touch");
+        // Fortune is suppressed while Silk mode is active, and restored in normal mode.
+        EnchantmentHelper.updateEnchantments(vajra, m -> m.set(fortune, 3));
+        h.assertValueEqual(EnchantmentHelper.getItemEnchantmentLevel(fortune, vajra), 0, "fortune suppressed in silk mode");
+        h.assertValueEqual(item.getAllEnchantments(vajra, lookup).getLevel(silk), 1, "loot enchantments include silk");
+        h.assertValueEqual(item.getAllEnchantments(vajra, lookup).getLevel(fortune), 0, "loot enchantments exclude fortune");
+        // Unpowered Vajra gets no free Silk Touch.
+        item.setEnergy(vajra, 0D);
+        h.assertValueEqual(EnchantmentHelper.getItemEnchantmentLevel(silk, vajra), 0, "unpowered vajra has no silk");
+        item.setEnergy(vajra, 1_000_000D);
         item.cycleMode(vajra);
-        item.syncSilk(vajra, h.getLevel());
         h.assertValueEqual(EnchantmentHelper.getItemEnchantmentLevel(silk, vajra), 0, "silk touch off");
+        h.assertValueEqual(EnchantmentHelper.getItemEnchantmentLevel(fortune, vajra), 3, "fortune restored in normal mode");
         h.assertTrue(item.getDestroySpeed(vajra, Blocks.OBSIDIAN.defaultBlockState()) >= 2_000F, "vajra speed");
+        h.succeed();
+    }
+
+    private static void jetpackServerHover(GameTestHelper h) {
+        ServerPlayer sp = player(h, "hover_srv");
+        ItemStack jetpack = charged(ModItems.ADVANCED_JETPACK.get(), 1_000D);
+        jetpack.set(ModComponents.HOVER.get(), true);
+        sp.setItemSlot(EquipmentSlot.CHEST, jetpack);
+        sp.setOnGround(false);
+        sp.setDeltaMovement(0D, 0D, 0D);
+        sp.setKnownMovement(new Vec3(0D, -0.12D, 0D));
+        sp.fallDistance = 20D;
+        h.assertTrue(JetpackLogic.tick(sp, false, false), "server hover engages from knownMovement");
+        near(h, energy(sp.getItemBySlot(EquipmentSlot.CHEST)), 997D, "server hover drains energy");
+        h.assertTrue(sp.fallDistance == 0D, "server hover clears fall distance");
+        h.succeed();
+    }
+
+    private static void flightCreativeSpeedReset(GameTestHelper h) {
+        ServerPlayer sp = player(h, "flight_crea");
+        ItemStack chest = charged(ModItems.GRAVITATION_CHESTPLATE.get(), 1_000D);
+        chest.set(ModComponents.FLIGHT.get(), true);
+        sp.setItemSlot(EquipmentSlot.CHEST, chest);
+        GearEvents.tickFlight(sp);
+        h.assertTrue(sp.getAbilities().getFlyingSpeed() == 0.1F, "fly speed raised");
+        sp.setGameMode(GameType.CREATIVE);
+        GearEvents.tickFlight(sp);
+        h.assertTrue(sp.getAbilities().getFlyingSpeed() == GearEvents.DEFAULT_FLY_SPEED, "fly speed reset in creative");
+        h.assertTrue(!sp.getPersistentData().getBooleanOr(GearEvents.FLIGHT_FLAG, false), "flag cleared in creative");
+        h.succeed();
+    }
+
+    private static void shieldIframes(GameTestHelper h) {
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(4, 2, 4));
+        zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ftbic("quantum_helmet")));
+        zombie.setItemSlot(EquipmentSlot.LEGS, new ItemStack(ftbic("quantum_leggings")));
+        zombie.setItemSlot(EquipmentSlot.FEET, new ItemStack(ftbic("quantum_boots")));
+        ItemStack chest = charged(ModItems.GRAVITATION_CHESTPLATE.get(), 2_500_000D);
+        chest.set(ModComponents.SHIELD.get(), true);
+        zombie.setItemSlot(EquipmentSlot.CHEST, chest);
+        zombie.hurtServer(h.getLevel(), h.getLevel().damageSources().generic(), 5F);
+        near(h, energy(zombie.getItemBySlot(EquipmentSlot.CHEST)), 2_400_000D, "first hit drained");
+        // Second identical hit during i-frames must not drain again.
+        zombie.hurtServer(h.getLevel(), h.getLevel().damageSources().generic(), 5F);
+        near(h, energy(zombie.getItemBySlot(EquipmentSlot.CHEST)), 2_400_000D, "iframe hit did not double drain");
+        h.succeed();
+    }
+
+    private static void drillAreaReserve(GameTestHelper h) {
+        ServerPlayer sp = player(h, "drill_res");
+        ItemStack drill = charged(ModItems.ADVANCED_DRILL.get(), 160D); // exactly 2 blocks
+        drill.set(ModComponents.MODE.get(), 3); // big holes
+        sp.setItemInHand(InteractionHand.MAIN_HAND, drill);
+        for (int x = 3; x <= 5; x++) for (int y = 2; y <= 4; y++) h.setBlock(new BlockPos(x, y, 5), Blocks.STONE);
+        BlockPos center = h.absolutePos(new BlockPos(4, 3, 5));
+        int broken = GearEvents.breakArea(sp, center, Direction.NORTH);
+        h.assertValueEqual(broken, 1, "only 1 extra block broken so center keeps its energy");
+        near(h, energy(sp.getMainHandItem()), 80D, "energy reserved for origin block");
+        h.assertTrue(((ElectricToolItem) sp.getMainHandItem().getItem()).isCorrectToolForDrops(sp.getMainHandItem(), Blocks.STONE.defaultBlockState()),
+                "origin block still harvestable");
+        h.succeed();
+    }
+
+    private static void unpoweredMeleeAndShear(GameTestHelper h) {
+        ItemStack saw = new ItemStack(ModItems.ADVANCED_CHAINSAW.get());
+        h.assertTrue(saw.getAttributeModifiers().modifiers().isEmpty(), "empty chainsaw has no attack bonus");
+        h.assertTrue(!saw.canPerformAction(ItemAbilities.SHEARS_DIG), "empty chainsaw cannot shear dig");
+        ((EnergyItemHandler) saw.getItem()).setEnergy(saw, 1_000D);
+        h.assertTrue(!saw.getAttributeModifiers().modifiers().isEmpty(), "powered chainsaw has attack bonus");
+        h.assertTrue(saw.canPerformAction(ItemAbilities.SHEARS_DIG), "powered chainsaw supports shear dig");
         h.succeed();
     }
 }

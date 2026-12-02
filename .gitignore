@@ -8,3 +8,4 @@ run-gametest/
 libs/
 .idea/
 __pycache__/
+tools/make_banner.py

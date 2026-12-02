@@ -34,7 +34,7 @@ public final class ClientEvents {
     public static void clientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null) return;
+        if (player == null || mc.isPaused()) return;
         while (FLIGHT_KEY.consumeClick()) ClientPacketDistributor.sendToServer(new KeyPayload(KeyPayload.FLIGHT));
         while (MODE_KEY.consumeClick()) ClientPacketDistributor.sendToServer(new KeyPayload(KeyPayload.MODE));
         JetpackLogic.tick(player, player.input.keyPresses.jump(), true);

@@ -1,5 +1,6 @@
 modLoader = "javafml"
 license = "${mod_license}"
+issueTrackerURL = "https://github.com/Oculifelis/GraviSuitContra/issues"
 
 [[mods]]
 modId = "${mod_id}"

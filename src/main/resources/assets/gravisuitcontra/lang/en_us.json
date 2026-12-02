@@ -29,7 +29,7 @@
   "tooltip.gravisuitcontra.flight": "Flight %s",
   "tooltip.gravisuitcontra.shield": "Quantum Shield %s",
   "tooltip.gravisuitcontra.hover": "Hover %s",
-  "tooltip.gravisuitcontra.charges": "Charges worn and carried gear at %s zaps per tick",
+  "tooltip.gravisuitcontra.charges": "Charges worn and carried gear at %s",
   "tooltip.gravisuitcontra.mode": "Mode %s",
   "tooltip.gravisuitcontra.level": "Level %s (%s experience)",
   "message.gravisuitcontra.mode": "Mode %s",

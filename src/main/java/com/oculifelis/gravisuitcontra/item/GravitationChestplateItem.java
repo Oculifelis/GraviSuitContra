@@ -37,6 +37,7 @@ public class GravitationChestplateItem extends EnergyArmorItem implements GearSt
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, display, tooltip, flag);
+        GearTooltips.transfer(stack, tooltip);
         GearTooltips.toggle("tooltip.gravisuitcontra.flight", stack.getOrDefault(ModComponents.FLIGHT.get(), false), tooltip);
         GearTooltips.toggle("tooltip.gravisuitcontra.shield", stack.getOrDefault(ModComponents.SHIELD.get(), false), tooltip);
     }

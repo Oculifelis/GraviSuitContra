@@ -10,25 +10,35 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * An electric tool with modes. Sneak and use (or the mode key) cycles the mode. Mining costs
- * {@code use_cost} times the mode cost per block; without that much energy the tool digs at hand speed
- * and drops nothing that needs it.
+ * {@code use_cost} times the mode cost per block; without that much energy the tool digs at hand speed,
+ * deals hand damage and drops nothing that needs it.
  */
 public abstract class ElectricToolItem extends ElectricItem implements GearStats.HasGearStats {
     private final GearStats defaults;
+    private final ItemAttributeModifiers poweredModifiers;
 
-    protected ElectricToolItem(Properties props, EnergyTier tier, GearStats defaults) {
+    protected ElectricToolItem(Properties props, EnergyTier tier, GearStats defaults, double attackDamage, double attackSpeed) {
         super(props, tier, () -> 0D);
         this.defaults = defaults;
+        this.poweredModifiers = ItemAttributeModifiers.builder()
+                .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, attackDamage, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, attackSpeed, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                .build();
     }
 
     @Override
@@ -45,7 +55,14 @@ public abstract class ElectricToolItem extends ElectricItem implements GearStats
     public abstract boolean handles(BlockState state);
 
     public GearStats.Mode mode(ItemStack stack) {
-        return GearStats.of(stack).mode(stack.getOrDefault(ModComponents.MODE.get(), 0));
+        GearStats stats = GearStats.of(stack);
+        GearStats.Mode selected = stats.mode(stack.getOrDefault(ModComponents.MODE.get(), 0));
+        int lvl = level(stack);
+        if (selected.level() <= lvl) return selected;
+        for (GearStats.Mode m : stats.modes()) {
+            if (m.level() <= lvl) return m;
+        }
+        return stats.mode(0);
     }
 
     public int level(ItemStack stack) {
@@ -77,6 +94,18 @@ public abstract class ElectricToolItem extends ElectricItem implements GearStats
     @Override
     public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
         return handles(state) && powered(stack);
+    }
+
+    @Override
+    public ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
+        return powered(stack) ? poweredModifiers : ItemAttributeModifiers.EMPTY;
+    }
+
+    @Override
+    public void postHurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        if (!attacker.level().isClientSide() && !(attacker instanceof Player p && p.isCreative())) {
+            useBlock(stack);
+        }
     }
 
     @Override

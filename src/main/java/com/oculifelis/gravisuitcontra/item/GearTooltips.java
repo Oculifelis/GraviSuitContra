@@ -1,5 +1,6 @@
 package com.oculifelis.gravisuitcontra.item;
 
+import com.oculifelis.gravisuitcontra.data.GearStats;
 import dev.ftb.mods.ftbic.util.EnergyDisplay;
 import dev.ftb.mods.ftbic.util.EnergyItemHandler;
 import java.util.function.Consumer;
@@ -23,6 +24,14 @@ public final class GearTooltips {
                         EnergyDisplay.compactNumber(h.getEnergy(stack)),
                         EnergyDisplay.compactAmount(h.getEnergyCapacity(stack)))
                 .withStyle(ChatFormatting.GRAY));
+    }
+
+    public static void transfer(ItemStack stack, Consumer<Component> tooltip) {
+        double transfer = GearStats.of(stack).transfer();
+        if (transfer > 0D) {
+            tooltip.accept(Component.translatable("tooltip.gravisuitcontra.charges", EnergyDisplay.compactPerTick(transfer))
+                    .withStyle(ChatFormatting.DARK_GRAY));
+        }
     }
 
     public static void toggle(String key, boolean on, Consumer<Component> tooltip) {

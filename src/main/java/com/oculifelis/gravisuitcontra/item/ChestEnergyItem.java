@@ -2,10 +2,8 @@ package com.oculifelis.gravisuitcontra.item;
 
 import com.oculifelis.gravisuitcontra.data.GearStats;
 import dev.ftb.mods.ftbic.registry.ModDataComponents;
-import dev.ftb.mods.ftbic.util.EnergyDisplay;
 import dev.ftb.mods.ftbic.util.EnergyItemHandler;
 import java.util.function.Consumer;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -62,10 +60,6 @@ public class ChestEnergyItem extends Item implements EnergyItemHandler, GearStat
                                 Consumer<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, display, tooltip, flag);
         GearTooltips.energy(this, stack, tooltip);
-        double transfer = GearStats.of(stack).transfer();
-        if (transfer > 0D) {
-            tooltip.accept(Component.translatable("tooltip.gravisuitcontra.charges", EnergyDisplay.compactNumber(transfer))
-                    .withStyle(ChatFormatting.DARK_GRAY));
-        }
+        GearTooltips.transfer(stack, tooltip);
     }
 }
