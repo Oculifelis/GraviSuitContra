@@ -35,6 +35,9 @@ import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -70,6 +73,7 @@ public final class GraviSuitContraGameTests {
         TESTS.put("shield_iframes", GraviSuitContraGameTests::shieldIframes);
         TESTS.put("drill_area_reserve", GraviSuitContraGameTests::drillAreaReserve);
         TESTS.put("unpowered_melee_and_shear", GraviSuitContraGameTests::unpoweredMeleeAndShear);
+        TESTS.put("upgrade_recipes_keep_gear", GraviSuitContraGameTests::upgradeRecipesKeepGear);
     }
 
     private GraviSuitContraGameTests() {}
@@ -421,6 +425,65 @@ public final class GraviSuitContraGameTests {
         ((EnergyItemHandler) saw.getItem()).setEnergy(saw, 1_000D);
         h.assertTrue(!saw.getAttributeModifiers().modifiers().isEmpty(), "powered chainsaw has attack bonus");
         h.assertTrue(saw.canPerformAction(ItemAbilities.SHEARS_DIG), "powered chainsaw supports shear dig");
+        h.succeed();
+    }
+
+    private static ItemStack craft(GameTestHelper h, String recipe, int width, int height, List<ItemStack> grid) {
+        var holder = h.getLevel().getServer().getRecipeManager()
+                .byKey(ResourceKey.create(Registries.RECIPE, GraviSuitContra.id(recipe)));
+        h.assertTrue(holder.isPresent(), "recipe " + recipe);
+        CraftingRecipe r = (CraftingRecipe) holder.get().value();
+        CraftingInput input = CraftingInput.of(width, height, grid);
+        h.assertTrue(r.matches(input, h.getLevel()), "grid matches " + recipe);
+        return r.assemble(input);
+    }
+
+    private static void upgradeRecipesKeepGear(GameTestHelper h) {
+        var lookup = h.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        var protection = lookup.getOrThrow(Enchantments.PROTECTION);
+        ItemStack S = new ItemStack(ModItems.SUPERCONDUCTOR.get());
+        ItemStack G = new ItemStack(ModItems.GRAVITATION_ENGINE.get());
+
+        // Advanced Carbon Chestplate -> Gravitation Chestplate keeps energy, enchantments and name.
+        ItemStack carbon = charged(ModItems.ADVANCED_CARBON_CHESTPLATE.get(), 1_000_000D);
+        EnchantmentHelper.updateEnchantments(carbon, m -> m.set(protection, 4));
+        carbon.set(DataComponents.CUSTOM_NAME, Component.literal("Suit"));
+        ItemStack lappack = charged(ModItems.ULTIMATE_LAPPACK.get(), 500_000D);
+        ItemStack grav = craft(h, "gravitation_chestplate_from_advanced_carbon", 3, 3, List.of(
+                S.copy(), carbon, S.copy(),
+                G.copy(), lappack, G.copy(),
+                S.copy(), new ItemStack(ftbic("antimatter")), S.copy()));
+        h.assertTrue(grav.is(ModItems.GRAVITATION_CHESTPLATE.get()), "result is the gravitation chestplate");
+        near(h, energy(grav), 1_500_000D, "energy carried over and added up");
+        h.assertValueEqual(grav.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).getLevel(protection), 4, "protection kept");
+        h.assertValueEqual(grav.getHoverName().getString(), "Suit", "custom name kept");
+
+        // Quantum Chestplate path keeps energy too, capped at the chestplate's capacity.
+        ItemStack quantum = new ItemStack(ftbic("quantum_chestplate"));
+        ((EnergyItemHandler) quantum.getItem()).setEnergy(quantum, 1_000D);
+        ItemStack full = charged(ModItems.ULTIMATE_LAPPACK.get(), 60_000_000D);
+        ItemStack grav2 = craft(h, "gravitation_chestplate", 3, 3, List.of(
+                S.copy(), quantum, S.copy(),
+                G.copy(), full, G.copy(),
+                S.copy(), ItemStack.EMPTY, S.copy()));
+        near(h, energy(grav2), ((EnergyItemHandler) grav2.getItem()).getEnergyCapacity(grav2), "energy capped at capacity");
+
+        // Advanced Jetpack + Carbon Chestplate keeps the jetpack's charge.
+        ItemStack jet = charged(ModItems.ADVANCED_JETPACK.get(), 2_000_000D);
+        ItemStack adv = craft(h, "advanced_carbon_chestplate", 1, 3, List.of(
+                jet, new ItemStack(ftbic("carbon_chestplate")), new ItemStack(ftbic("advanced_circuit"))));
+        h.assertTrue(adv.is(ModItems.ADVANCED_CARBON_CHESTPLATE.get()), "result is the advanced carbon chestplate");
+        near(h, energy(adv), 2_000_000D, "jetpack energy kept");
+
+        // Lappack upgrade keeps energy.
+        ItemStack adLap = charged(ModItems.ADVANCED_LAPPACK.get(), 3_000_000D);
+        ItemStack I = new ItemStack(ftbic("iridium_plate"));
+        ItemStack A = new ItemStack(ftbic("antimatter_crystal"));
+        ItemStack ult = craft(h, "ultimate_lappack", 3, 3, List.of(
+                I.copy(), new ItemStack(ftbic("iridium_circuit")), I.copy(),
+                A.copy(), adLap, A.copy(),
+                I.copy(), ItemStack.EMPTY, I.copy()));
+        near(h, energy(ult), 3_000_000D, "lappack energy kept");
         h.succeed();
     }
 }

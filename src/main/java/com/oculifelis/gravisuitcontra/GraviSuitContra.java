@@ -5,6 +5,7 @@ import com.oculifelis.gravisuitcontra.logic.GearEvents;
 import com.oculifelis.gravisuitcontra.network.KeyPayload;
 import com.oculifelis.gravisuitcontra.registry.ModComponents;
 import com.oculifelis.gravisuitcontra.registry.ModItems;
+import com.oculifelis.gravisuitcontra.registry.UpgradeShapedRecipe;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -22,6 +23,7 @@ public final class GraviSuitContra {
         ModComponents.REGISTRY.register(bus);
         ModItems.REGISTRY.register(bus);
         ModItems.TABS.register(bus);
+        UpgradeShapedRecipe.SERIALIZERS.register(bus);
         bus.addListener(GearStats::registerDataMap);
         bus.addListener(ModItems::registerCapabilities);
         bus.addListener(KeyPayload::register);
