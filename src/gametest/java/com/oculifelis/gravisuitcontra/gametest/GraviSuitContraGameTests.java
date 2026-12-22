@@ -1,6 +1,11 @@
 package com.oculifelis.gravisuitcontra.gametest;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
+import com.oculifelis.gravisuitcontra.GearConfig;
+import com.oculifelis.gravisuitcontra.GearConfig.Group;
 import com.oculifelis.gravisuitcontra.GraviSuitContra;
 import com.oculifelis.gravisuitcontra.data.GearStats;
 import com.oculifelis.gravisuitcontra.item.ElectricToolItem;
@@ -10,9 +15,15 @@ import com.oculifelis.gravisuitcontra.logic.JetpackLogic;
 import com.oculifelis.gravisuitcontra.registry.ModComponents;
 import com.oculifelis.gravisuitcontra.registry.ModItems;
 import dev.ftb.mods.ftbic.util.EnergyItemHandler;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -28,6 +39,8 @@ import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.util.GsonHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -41,6 +54,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.item.equipment.trim.ArmorTrim;
+import net.minecraft.world.item.equipment.trim.TrimMaterials;
+import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -56,24 +72,35 @@ public final class GraviSuitContraGameTests {
     private static final Map<String, Consumer<GameTestHelper>> TESTS = new LinkedHashMap<>();
 
     static {
-        TESTS.put("data_loaded", GraviSuitContraGameTests::dataLoaded);
-        TESTS.put("recipes_present", GraviSuitContraGameTests::recipesPresent);
-        TESTS.put("energy_charge_drain", GraviSuitContraGameTests::energyChargeDrain);
-        TESTS.put("flight_toggle", GraviSuitContraGameTests::flightToggle);
-        TESTS.put("jetpack_thrust_hover", GraviSuitContraGameTests::jetpackThrustHover);
-        TESTS.put("quantum_shield", GraviSuitContraGameTests::quantumShield);
-        TESTS.put("drill_levels", GraviSuitContraGameTests::drillLevels);
-        TESTS.put("drill_area", GraviSuitContraGameTests::drillArea);
-        TESTS.put("treecapitator", GraviSuitContraGameTests::treecapitator);
-        TESTS.put("chainsaw_shears", GraviSuitContraGameTests::chainsawShears);
-        TESTS.put("lappack_charging", GraviSuitContraGameTests::lappackCharging);
-        TESTS.put("vajra_silk", GraviSuitContraGameTests::vajraSilk);
-        TESTS.put("jetpack_server_hover", GraviSuitContraGameTests::jetpackServerHover);
-        TESTS.put("flight_creative_speed_reset", GraviSuitContraGameTests::flightCreativeSpeedReset);
-        TESTS.put("shield_iframes", GraviSuitContraGameTests::shieldIframes);
-        TESTS.put("drill_area_reserve", GraviSuitContraGameTests::drillAreaReserve);
-        TESTS.put("unpowered_melee_and_shear", GraviSuitContraGameTests::unpoweredMeleeAndShear);
-        TESTS.put("upgrade_recipes_keep_gear", GraviSuitContraGameTests::upgradeRecipesKeepGear);
+        test("data_loaded", GraviSuitContraGameTests::dataLoaded);
+        test("recipes_present", GraviSuitContraGameTests::recipesPresent);
+        test("energy_charge_drain", GraviSuitContraGameTests::energyChargeDrain, Group.MINING_TOOLS);
+        test("flight_toggle", GraviSuitContraGameTests::flightToggle, Group.GRAVITATION_CHESTPLATE);
+        test("jetpack_thrust_hover", GraviSuitContraGameTests::jetpackThrustHover, Group.JETPACKS);
+        test("quantum_shield", GraviSuitContraGameTests::quantumShield, Group.GRAVITATION_CHESTPLATE);
+        test("drill_levels", GraviSuitContraGameTests::drillLevels, Group.MINING_TOOLS);
+        test("drill_area", GraviSuitContraGameTests::drillArea, Group.MINING_TOOLS);
+        test("treecapitator", GraviSuitContraGameTests::treecapitator, Group.MINING_TOOLS);
+        test("chainsaw_shears", GraviSuitContraGameTests::chainsawShears, Group.MINING_TOOLS);
+        test("lappack_charging", GraviSuitContraGameTests::lappackCharging, Group.LAPPACKS, Group.MINING_TOOLS);
+        test("vajra_silk", GraviSuitContraGameTests::vajraSilk, Group.VAJRA);
+        test("jetpack_server_hover", GraviSuitContraGameTests::jetpackServerHover, Group.JETPACKS);
+        test("flight_creative_speed_reset", GraviSuitContraGameTests::flightCreativeSpeedReset, Group.GRAVITATION_CHESTPLATE);
+        test("shield_iframes", GraviSuitContraGameTests::shieldIframes, Group.GRAVITATION_CHESTPLATE);
+        test("drill_area_reserve", GraviSuitContraGameTests::drillAreaReserve, Group.MINING_TOOLS);
+        test("unpowered_melee_and_shear", GraviSuitContraGameTests::unpoweredMeleeAndShear, Group.MINING_TOOLS);
+        test("upgrade_recipes_keep_gear", GraviSuitContraGameTests::upgradeRecipesKeepGear, Group.GRAVITATION_CHESTPLATE, Group.JETPACKS, Group.LAPPACKS);
+        test("config_matches_registry", GraviSuitContraGameTests::configMatchesRegistry);
+        test("config_data_guarded", GraviSuitContraGameTests::configDataGuarded);
+        test("config_every_combination", GraviSuitContraGameTests::configEveryCombination);
+    }
+
+    /** Adds a test, unless a gear group it needs is switched off in this run's config. */
+    private static void test(String name, Consumer<GameTestHelper> body, Group... needs) {
+        for (Group group : needs) {
+            if (!group.on()) return;
+        }
+        TESTS.put(name, body);
     }
 
     private GraviSuitContraGameTests() {}
@@ -132,15 +159,18 @@ public final class GraviSuitContraGameTests {
 
     private static void dataLoaded(GameTestHelper h) {
         List<Item> energyItems = ModItems.ENERGY_ITEMS.stream().<Item>map(d -> d.get()).toList();
-        h.assertValueEqual(energyItems.size(), 9, "energy items");
         for (Item item : energyItems) {
             h.assertTrue(GearStats.lookup(item).isPresent(), "data map entry for " + BuiltInRegistries.ITEM.getKey(item));
         }
-        GearStats drill = GearStats.lookup(ModItems.ADVANCED_DRILL.get()).orElseThrow();
-        near(h, drill.capacity(), 400_000D, "drill capacity");
-        h.assertValueEqual(drill.modes().size(), 6, "drill modes");
-        h.assertTrue(GearStats.lookup(ModItems.GRAVITATION_CHESTPLATE.get()).orElseThrow().shield().isPresent(), "chestplate shield");
-        h.assertValueEqual(GearStats.lookup(ModItems.ADVANCED_CHAINSAW.get()).orElseThrow().maxBlocks(), 256, "chainsaw max blocks");
+        if (Group.MINING_TOOLS.on()) {
+            GearStats drill = GearStats.lookup(ModItems.ADVANCED_DRILL.get()).orElseThrow();
+            near(h, drill.capacity(), 400_000D, "drill capacity");
+            h.assertValueEqual(drill.modes().size(), 6, "drill modes");
+            h.assertValueEqual(GearStats.lookup(ModItems.ADVANCED_CHAINSAW.get()).orElseThrow().maxBlocks(), 256, "chainsaw max blocks");
+        }
+        if (Group.GRAVITATION_CHESTPLATE.on()) {
+            h.assertTrue(GearStats.lookup(ModItems.GRAVITATION_CHESTPLATE.get()).orElseThrow().shield().isPresent(), "chestplate shield");
+        }
         h.succeed();
     }
 
@@ -148,6 +178,7 @@ public final class GraviSuitContraGameTests {
         var recipes = h.getLevel().getServer().getRecipeManager();
         for (var item : ModItems.ALL) {
             Identifier id = item.getId();
+            if (item == ModItems.GRAVITATION_CHESTPLATE && !Group.LAPPACKS.on()) continue; // both recipes use a lappack
             h.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id)).isPresent(), "recipe " + id);
         }
         h.succeed();
@@ -448,6 +479,10 @@ public final class GraviSuitContraGameTests {
         ItemStack carbon = charged(ModItems.ADVANCED_CARBON_CHESTPLATE.get(), 1_000_000D);
         EnchantmentHelper.updateEnchantments(carbon, m -> m.set(protection, 4));
         carbon.set(DataComponents.CUSTOM_NAME, Component.literal("Suit"));
+        ArmorTrim trim = new ArmorTrim(
+                h.getLevel().registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.DIAMOND),
+                h.getLevel().registryAccess().lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SILENCE));
+        carbon.set(DataComponents.TRIM, trim);
         ItemStack lappack = charged(ModItems.ULTIMATE_LAPPACK.get(), 500_000D);
         ItemStack grav = craft(h, "gravitation_chestplate_from_advanced_carbon", 3, 3, List.of(
                 S.copy(), carbon, S.copy(),
@@ -457,6 +492,7 @@ public final class GraviSuitContraGameTests {
         near(h, energy(grav), 1_500_000D, "energy carried over and added up");
         h.assertValueEqual(grav.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).getLevel(protection), 4, "protection kept");
         h.assertValueEqual(grav.getHoverName().getString(), "Suit", "custom name kept");
+        h.assertTrue(trim.equals(grav.get(DataComponents.TRIM)), "armor trim kept");
 
         // Quantum Chestplate path keeps energy too, capped at the chestplate's capacity.
         ItemStack quantum = new ItemStack(ftbic("quantum_chestplate"));
@@ -485,5 +521,113 @@ public final class GraviSuitContraGameTests {
                 I.copy(), ItemStack.EMPTY, I.copy()));
         near(h, energy(ult), 3_000_000D, "lappack energy kept");
         h.succeed();
+    }
+
+    // ---------------------------------------------------------------- config
+
+    /** An item, its data map entry and its place in the creative tab exist exactly when a group that needs it is on. */
+    private static void configMatchesRegistry(GameTestHelper h) {
+        ModItems.GROUPS.forEach((id, groups) -> {
+            boolean on = GearConfig.any(groups.toArray(Group[]::new));
+            h.assertTrue(BuiltInRegistries.ITEM.containsKey(id) == on, id + " registered should be " + on);
+            h.assertTrue(ModItems.ALL.stream().anyMatch(item -> item.getId().equals(id)) == on, id + " in the tab should be " + on);
+        });
+        h.succeed();
+    }
+
+    /** Everything in the shipped data that names one of the mod's items copes with that item being gone. */
+    private static void configDataGuarded(GameTestHelper h) {
+        recipes(h).forEach((id, recipe) -> {
+            JsonObject body = recipe.deepCopy();
+            body.remove(CONDITIONS);
+            h.assertTrue(ownItems(body).equals(required(recipe)), "recipe " + id + " has a condition for every own item");
+        });
+        var resources = h.getLevel().getServer().getResourceManager();
+        int[] seen = new int[2];
+        resources.listResources("data_maps/item", id -> id.getPath().endsWith(".json")).forEach((id, resource) -> {
+            for (var entry : GsonHelper.getAsJsonObject(read(resource), "values", new JsonObject()).entrySet()) {
+                if (!ModItems.GROUPS.containsKey(Identifier.tryParse(entry.getKey()))) continue;
+                seen[0]++;
+                h.assertTrue(required(entry.getValue().getAsJsonObject()).contains(Identifier.parse(entry.getKey())),
+                        "data map " + id + " has a condition for " + entry.getKey());
+            }
+        });
+        resources.listResourceStacks("tags/item", id -> id.getPath().endsWith(".json")).forEach((id, stack) -> stack.forEach(resource -> {
+            JsonObject tag = read(resource);
+            if (!tag.has("values")) return;
+            for (JsonElement value : tag.getAsJsonArray("values")) {
+                if (ownItems(value).isEmpty()) continue;
+                seen[1]++;
+                h.assertTrue(value.isJsonObject() && !GsonHelper.getAsBoolean(value.getAsJsonObject(), "required", true),
+                        "tag " + id + " marks " + value + " as optional");
+            }
+        }));
+        h.assertTrue(seen[0] >= 25 && seen[1] >= 20, "found the data to check: " + seen[0] + " map entries, " + seen[1] + " tag entries");
+        h.succeed();
+    }
+
+    /** For all 32 switch combinations, every item left in the game can still be crafted from items left in the game. */
+    private static void configEveryCombination(GameTestHelper h) {
+        Map<Identifier, JsonObject> recipes = recipes(h);
+        Group[] all = Group.values();
+        for (int mask = 0; mask < 1 << all.length; mask++) {
+            Set<Group> on = EnumSet.noneOf(Group.class);
+            for (Group group : all) {
+                if ((mask & 1 << group.ordinal()) != 0) on.add(group);
+            }
+            Set<Identifier> present = new HashSet<>();
+            ModItems.GROUPS.forEach((id, groups) -> {
+                if (groups.stream().anyMatch(on::contains)) present.add(id);
+            });
+            Set<Identifier> craftable = new HashSet<>();
+            recipes.values().stream().filter(recipe -> present.containsAll(required(recipe)))
+                    .forEach(recipe -> craftable.addAll(ownItems(recipe.get("result"))));
+            if (!on.contains(Group.LAPPACKS)) present.remove(GraviSuitContra.id("gravitation_chestplate")); // known: both recipes use a lappack
+            h.assertTrue(craftable.equals(present), "with " + on + " on, present " + present + " but craftable " + craftable);
+        }
+        h.succeed();
+    }
+
+    private static final String CONDITIONS = "neoforge:conditions";
+
+    private static Map<Identifier, JsonObject> recipes(GameTestHelper h) {
+        Map<Identifier, JsonObject> found = new LinkedHashMap<>();
+        h.getLevel().getServer().getResourceManager()
+                .listResources("recipe", id -> id.getNamespace().equals(GraviSuitContra.MODID) && id.getPath().endsWith(".json"))
+                .forEach((id, resource) -> found.put(id, read(resource)));
+        h.assertTrue(found.size() >= 17, "recipe files found: " + found.size());
+        return found;
+    }
+
+    private static JsonObject read(Resource resource) {
+        try (Reader reader = resource.openAsReader()) {
+            return GsonHelper.parse(reader);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** The items a file's {@code neoforge:registered} conditions ask for. */
+    private static Set<Identifier> required(JsonObject json) {
+        Set<Identifier> ids = new HashSet<>();
+        for (JsonElement condition : GsonHelper.getAsJsonArray(json, CONDITIONS, new JsonArray())) {
+            JsonObject c = condition.getAsJsonObject();
+            if ("neoforge:registered".equals(c.get("type").getAsString())) ids.add(Identifier.parse(c.get("value").getAsString()));
+        }
+        return ids;
+    }
+
+    /** Every item of this mod named anywhere in the values of the JSON. */
+    private static Set<Identifier> ownItems(JsonElement json) {
+        Set<Identifier> ids = new HashSet<>();
+        if (json.isJsonObject()) {
+            json.getAsJsonObject().asMap().values().forEach(value -> ids.addAll(ownItems(value)));
+        } else if (json.isJsonArray()) {
+            json.getAsJsonArray().forEach(value -> ids.addAll(ownItems(value)));
+        } else if (json.isJsonPrimitive()) {
+            Identifier id = Identifier.tryParse(json.getAsString());
+            if (id != null && ModItems.GROUPS.containsKey(id)) ids.add(id);
+        }
+        return ids;
     }
 }
