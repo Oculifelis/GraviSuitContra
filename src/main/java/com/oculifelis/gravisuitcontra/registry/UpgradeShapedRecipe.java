@@ -12,6 +12,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -23,13 +24,14 @@ import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * A shaped crafting recipe for gear upgrades ({@code gravisuitcontra:upgrade_shaped}, same JSON as
  * {@code minecraft:crafting_shaped}). The result keeps what the gear going in had: the stored energy of
  * every energy item in the grid (added up, capped at the result's capacity), the enchantments the result
- * can hold, and the first custom name.
+ * can hold, the first armor trim and the first custom name.
  */
 public class UpgradeShapedRecipe extends ShapedRecipe {
     public static final MapCodec<ShapedRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -68,10 +70,11 @@ public class UpgradeShapedRecipe extends ShapedRecipe {
         return carryOver(input, super.assemble(input));
     }
 
-    /** Moves energy, enchantments and a custom name from the grid onto the crafted gear. */
+    /** Moves energy, enchantments, an armor trim and a custom name from the grid onto the crafted gear. */
     public static ItemStack carryOver(CraftingInput input, ItemStack out) {
         double energy = 0D;
         ItemEnchantments.Mutable enchants = new ItemEnchantments.Mutable(out.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
+        ArmorTrim trim = null;
         Component name = null;
         for (int slot = 0; slot < input.size(); slot++) {
             ItemStack in = input.getItem(slot);
@@ -85,12 +88,14 @@ public class UpgradeShapedRecipe extends ShapedRecipe {
                 boolean fits = enchants.keySet().stream().allMatch(have -> have.equals(ench) || Enchantment.areCompatible(have, ench));
                 if (fits) enchants.upgrade(ench, e.getIntValue());
             }
+            if (trim == null) trim = in.get(DataComponents.TRIM);
             if (name == null && in.has(DataComponents.CUSTOM_NAME)) name = in.get(DataComponents.CUSTOM_NAME);
         }
         if (energy > 0D && out.getItem() instanceof EnergyItemHandler h) {
             h.setEnergy(out, Math.min(energy, h.getEnergyCapacity(out)));
         }
         EnchantmentHelper.setEnchantments(out, enchants.toImmutable());
+        if (trim != null && out.is(ItemTags.TRIMMABLE_ARMOR)) out.set(DataComponents.TRIM, trim);
         if (name != null) out.set(DataComponents.CUSTOM_NAME, name);
         return out;
     }
