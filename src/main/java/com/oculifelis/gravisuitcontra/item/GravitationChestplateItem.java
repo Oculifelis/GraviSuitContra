@@ -14,7 +14,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
  * Quantum-grade chestplate with free flight and the Quantum Shield. As an FTB Industrial Contraptions
  * energy armor piece it keeps that mod's damage absorption and quantum set bonus.
  */
-public class GravitationChestplateItem extends EnergyArmorItem implements GearStats.HasGearStats {
+public class GravitationChestplateItem extends EnergyArmorItem implements GearStats.HasGearStats, ChargingGear {
     private final GearStats defaults;
 
     public GravitationChestplateItem(Properties props, GearStats defaults) {

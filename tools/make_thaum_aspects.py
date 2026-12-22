@@ -1,5 +1,5 @@
 """Writes GraviSuit Contra's Thaumaturge aspects: one item data map (thaumaturge:base_aspects) with an entry for every
-item, each behind a neoforge:mod_loaded condition, so the file does nothing without Thaumaturge.
+item, each behind conditions, so the file does nothing without Thaumaturge or for items the config switched off.
 
 Run from the repo root: python tools/make_thaum_aspects.py
 The item list comes from the item model folder. Fails if an item has no aspects.
@@ -44,7 +44,10 @@ def main():
     for name in names:
         ordered = sorted(ASPECTS[name].items(), key=lambda kv: (-kv[1], kv[0]))
         values["gravisuitcontra:" + name] = {
-            "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "thaumaturge"}],
+            "neoforge:conditions": [
+                {"type": "neoforge:mod_loaded", "modid": "thaumaturge"},
+                {"type": "neoforge:registered", "registry": "minecraft:item", "value": "gravisuitcontra:" + name},
+            ],
             "value": [{"aspect": "thaumaturge:" + k, "amount": v} for k, v in ordered],
         }
     OUT.parent.mkdir(parents=True, exist_ok=True)

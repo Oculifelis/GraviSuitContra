@@ -1,9 +1,11 @@
 package com.oculifelis.gravisuitcontra.logic;
 
+import com.oculifelis.gravisuitcontra.GearConfig;
+import com.oculifelis.gravisuitcontra.GearConfig.Group;
 import com.oculifelis.gravisuitcontra.GraviSuitContra;
 import com.oculifelis.gravisuitcontra.data.GearStats;
 import com.oculifelis.gravisuitcontra.item.ChainsawItem;
-import com.oculifelis.gravisuitcontra.item.ChestEnergyItem;
+import com.oculifelis.gravisuitcontra.item.ChargingGear;
 import com.oculifelis.gravisuitcontra.item.ElectricToolItem;
 import com.oculifelis.gravisuitcontra.item.GravitationChestplateItem;
 import com.oculifelis.gravisuitcontra.item.JetpackGear;
@@ -41,6 +43,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -58,20 +61,31 @@ public final class GearEvents {
     private GearEvents() {}
 
     public static void register(IEventBus bus) {
-        bus.addListener(GearEvents::onPlayerTick);
-        bus.addListener(EventPriority.HIGH, GearEvents::onDamage);
-        bus.addListener(GearEvents::onDeath);
-        bus.addListener(EventPriority.LOWEST, GearEvents::onBreak);
+        boolean gravitation = Group.GRAVITATION_CHESTPLATE.on();
+        if (GearConfig.any(Group.GRAVITATION_CHESTPLATE, Group.JETPACKS, Group.LAPPACKS)) bus.addListener(GearEvents::onPlayerTick);
+        if (gravitation) {
+            bus.addListener(EventPriority.HIGH, GearEvents::onDamage);
+            bus.addListener(GearEvents::onDeath);
+        } else {
+            bus.addListener(GearEvents::onLoginWithoutFlight);
+        }
+        if (GearConfig.any(Group.MINING_TOOLS, Group.VAJRA)) bus.addListener(EventPriority.LOWEST, GearEvents::onBreak);
+    }
+
+    /** A player who logged out in flight still has it saved. With the chestplate gone, nothing else would take it back. */
+    private static void onLoginWithoutFlight(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) tickFlight(sp);
     }
 
     // ---------------------------------------------------------------- ticking
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer sp)) return;
-        tickFlight(sp);
-        JetpackLogic.tick(sp, sp.getLastClientInput().jump(), sp instanceof FakePlayer);
-        tickCharging(sp);
-        tickShield(sp);
+        boolean gravitation = Group.GRAVITATION_CHESTPLATE.on();
+        if (gravitation) tickFlight(sp);
+        if (Group.JETPACKS.on()) JetpackLogic.tick(sp, sp.getLastClientInput().jump(), sp instanceof FakePlayer);
+        if (gravitation || Group.LAPPACKS.on()) tickCharging(sp);
+        if (gravitation) tickShield(sp);
     }
 
     /** Gives or takes creative-style flight for the gravitation chestplate and drains energy while flying. */
@@ -162,8 +176,7 @@ public final class GearEvents {
     }
 
     public static boolean isCharger(ItemStack stack) {
-        Item item = stack.getItem();
-        return (item instanceof ChestEnergyItem || item instanceof GravitationChestplateItem) && GearStats.of(stack).transfer() > 0D;
+        return stack.getItem() instanceof ChargingGear && GearStats.of(stack).transfer() > 0D;
     }
 
     // ---------------------------------------------------------------- shield

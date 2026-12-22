@@ -1,4 +1,26 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:registered",
+      "registry": "minecraft:item",
+      "value": "gravisuitcontra:gravitation_chestplate"
+    },
+    {
+      "type": "neoforge:registered",
+      "registry": "minecraft:item",
+      "value": "gravisuitcontra:superconductor"
+    },
+    {
+      "type": "neoforge:registered",
+      "registry": "minecraft:item",
+      "value": "gravisuitcontra:gravitation_engine"
+    },
+    {
+      "type": "neoforge:registered",
+      "registry": "minecraft:item",
+      "value": "gravisuitcontra:ultimate_lappack"
+    }
+  ],
   "type": "gravisuitcontra:upgrade_shaped",
   "category": "equipment",
   "key": {

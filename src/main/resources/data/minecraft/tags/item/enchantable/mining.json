@@ -1,8 +1,17 @@
 {
   "replace": false,
   "values": [
-    "gravisuitcontra:advanced_drill",
-    "gravisuitcontra:advanced_chainsaw",
-    "gravisuitcontra:vajra"
+    {
+      "id": "gravisuitcontra:advanced_drill",
+      "required": false
+    },
+    {
+      "id": "gravisuitcontra:advanced_chainsaw",
+      "required": false
+    },
+    {
+      "id": "gravisuitcontra:vajra",
+      "required": false
+    }
   ]
 }

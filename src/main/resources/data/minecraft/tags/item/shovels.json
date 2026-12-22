@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "gravisuitcontra:advanced_drill"
+    {
+      "id": "gravisuitcontra:advanced_drill",
+      "required": false
+    }
   ]
 }

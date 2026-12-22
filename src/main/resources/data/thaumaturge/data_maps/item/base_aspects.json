@@ -6,6 +6,11 @@
         {
           "type": "neoforge:mod_loaded",
           "modid": "thaumaturge"
+        },
+        {
+          "type": "neoforge:registered",
+          "registry": "minecraft:item",
+          "value": "gravisuitcontra:advanced_carbon_chestplate"
         }
       ],
       "value": [
@@ -32,6 +37,11 @@
         {
           "type": "neoforge:mod_loaded",
           "modid": "thaumaturge"
+        },
+        {
+          "type": "neoforge:registered",
+          "registry": "minecraft:item",
+          "value": "gravisuitcontra:advanced_chainsaw"
         }
       ],
       "value": [
@@ -62,6 +72,11 @@
         {
           "type": "neoforge:mod_loaded",
           "modid": "thaumaturge"
+        },
+        {
+          "type": "neoforge:registered",
+          "registry": "minecraft:item",
+          "value": "gravisuitcontra:advanced_drill"
         }
       ],
       "value": [
@@ -92,6 +107,11 @@
         {
           "type": "neoforge:mod_loaded",
           "modid": "thaumaturge"
+        },
+        {
+          "type": "neoforge:registered",
+          "registry": "minecraft:item",
+          "value": "gravisuitcontra:advanced_jetpack"
         }
       ],
       "value": [
@@ -118,6 +138,11 @@
         {
           "type": "neoforge:mod_loaded",
           "modid": "thaumaturge"
+        },
+        {
+          "type": "neoforge:registered",
+          "registry": "minecraft:item",
+          "value": "gravisuitcontra:advanced_lappack"
         }
       ],
       "value": [
@@ -140,6 +165,11 @@
         {
           "type": "neoforge:mod_loaded",
           "modid": "thaumaturge"
+        },
+        {
+          "type": "neoforge:registered",
+          "registry": "minecraft:item",
+          "value": "gravisuitcontra:cooling_core"
         }
       ],
       "value": [
@@ -162,6 +192,11 @@
         {
           "type": "neoforge:mod_loaded",
           "modid": "thaumaturge"
+        },
+        {
+          "type": "neoforge:registered",
+          "registry": "minecraft:item",
+          "value": "gravisuitcontra:engine_booster"
         }
       ],
       "value": [
@@ -184,6 +219,11 @@
         {
           "type": "neoforge:mod_loaded",
           "modid": "thaumaturge"
+        },
+        {
+          "type": "neoforge:registered",
+          "registry": "minecraft:item",
+          "value": "gravisuitcontra:epic_lappack"
         }
       ],
       "value": [
@@ -210,6 +250,11 @@
         {
           "type": "neoforge:mod_loaded",
           "modid": "thaumaturge"
+        },
+        {
+          "type": "neoforge:registered",
+          "registry": "minecraft:item",
+          "value": "gravisuitcontra:gravitation_chestplate"
         }
       ],
       "value": [
@@ -240,6 +285,11 @@
         {
           "type": "neoforge:mod_loaded",
           "modid": "thaumaturge"
+        },
+        {
+          "type": "neoforge:registered",
+          "registry": "minecraft:item",
+          "value": "gravisuitcontra:gravitation_engine"
         }
       ],
       "value": [
@@ -266,6 +316,11 @@
         {
           "type": "neoforge:mod_loaded",
           "modid": "thaumaturge"
+        },
+        {
+          "type": "neoforge:registered",
+          "registry": "minecraft:item",
+          "value": "gravisuitcontra:magnetron"
         }
       ],
       "value": [
@@ -292,6 +347,11 @@
         {
           "type": "neoforge:mod_loaded",
           "modid": "thaumaturge"
+        },
+        {
+          "type": "neoforge:registered",
+          "registry": "minecraft:item",
+          "value": "gravisuitcontra:superconductor"
         }
       ],
       "value": [
@@ -314,6 +374,11 @@
         {
           "type": "neoforge:mod_loaded",
           "modid": "thaumaturge"
+        },
+        {
+          "type": "neoforge:registered",
+          "registry": "minecraft:item",
+          "value": "gravisuitcontra:superconductor_cover"
         }
       ],
       "value": [
@@ -336,6 +401,11 @@
         {
           "type": "neoforge:mod_loaded",
           "modid": "thaumaturge"
+        },
+        {
+          "type": "neoforge:registered",
+          "registry": "minecraft:item",
+          "value": "gravisuitcontra:ultimate_lappack"
         }
       ],
       "value": [
@@ -358,6 +428,11 @@
         {
           "type": "neoforge:mod_loaded",
           "modid": "thaumaturge"
+        },
+        {
+          "type": "neoforge:registered",
+          "registry": "minecraft:item",
+          "value": "gravisuitcontra:vajra"
         }
       ],
       "value": [
@@ -384,6 +459,11 @@
         {
           "type": "neoforge:mod_loaded",
           "modid": "thaumaturge"
+        },
+        {
+          "type": "neoforge:registered",
+          "registry": "minecraft:item",
+          "value": "gravisuitcontra:vajra_core"
         }
       ],
       "value": [

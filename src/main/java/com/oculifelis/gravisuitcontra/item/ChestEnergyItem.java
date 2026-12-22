@@ -11,7 +11,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 
 /** A worn energy pack with no armor value (jetpack, lappacks). */
-public class ChestEnergyItem extends Item implements EnergyItemHandler, GearStats.HasGearStats {
+public class ChestEnergyItem extends Item implements EnergyItemHandler, GearStats.HasGearStats, ChargingGear {
     private final GearStats defaults;
 
     public ChestEnergyItem(Properties props, GearStats defaults) {

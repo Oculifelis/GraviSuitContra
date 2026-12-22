@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "gravisuitcontra:advanced_chainsaw"
+    {
+      "id": "gravisuitcontra:advanced_chainsaw",
+      "required": false
+    }
   ]
 }

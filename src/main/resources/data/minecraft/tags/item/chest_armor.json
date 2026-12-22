@@ -1,7 +1,13 @@
 {
   "replace": false,
   "values": [
-    "gravisuitcontra:gravitation_chestplate",
-    "gravisuitcontra:advanced_carbon_chestplate"
+    {
+      "id": "gravisuitcontra:gravitation_chestplate",
+      "required": false
+    },
+    {
+      "id": "gravisuitcontra:advanced_carbon_chestplate",
+      "required": false
+    }
   ]
 }

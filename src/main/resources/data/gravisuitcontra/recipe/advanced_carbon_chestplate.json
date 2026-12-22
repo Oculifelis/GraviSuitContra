@@ -1,4 +1,16 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:registered",
+      "registry": "minecraft:item",
+      "value": "gravisuitcontra:advanced_carbon_chestplate"
+    },
+    {
+      "type": "neoforge:registered",
+      "registry": "minecraft:item",
+      "value": "gravisuitcontra:advanced_jetpack"
+    }
+  ],
   "type": "gravisuitcontra:upgrade_shaped",
   "category": "equipment",
   "key": {
