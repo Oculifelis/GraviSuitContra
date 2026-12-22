@@ -20,25 +20,40 @@ public record GearStats(double capacity, double transfer, double useCost, float 
                         Optional<Flight> flight, Optional<Shield> shield, List<Mode> modes,
                         double xpFactor, int maxBlocks) {
 
+    /** Largest mode radius a data pack can set, a 17x17 face. Every block of it is looked at when one breaks. */
+    public static final int MAX_RADIUS = 8;
+    /** Most logs a data pack can let one cut fell. */
+    public static final int MAX_TREE_BLOCKS = 4096;
+    /** Fastest a data pack can move a player, in blocks per tick. */
+    private static final double MAX_MOTION = 10D;
+
+    /** Ranges for the numbers. On their own, as the records below can be loaded before the rest of this class. */
+    private static final class Range {
+        /** Energy and experience. Below zero, using the gear would fill it up. */
+        static final Codec<Double> AMOUNT = Codec.doubleRange(0D, Double.MAX_VALUE);
+        static final Codec<Double> MOTION = Codec.doubleRange(0D, MAX_MOTION);
+        static final Codec<Float> FACTOR = Codec.floatRange(0F, Float.MAX_VALUE);
+    }
+
     /** Flight and jetpack numbers. Costs are per tick. */
     public record Flight(double flightCost, double hoverCost, double thrust, double maxClimb,
                          double hoverFall, float flySpeed) {
         public static final Codec<Flight> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Codec.DOUBLE.optionalFieldOf("flight_cost", 0D).forGetter(Flight::flightCost),
-                Codec.DOUBLE.optionalFieldOf("hover_cost", 0D).forGetter(Flight::hoverCost),
-                Codec.DOUBLE.optionalFieldOf("thrust", 0D).forGetter(Flight::thrust),
-                Codec.DOUBLE.optionalFieldOf("max_climb", 0.4D).forGetter(Flight::maxClimb),
-                Codec.DOUBLE.optionalFieldOf("hover_fall", 0.1D).forGetter(Flight::hoverFall),
-                Codec.FLOAT.optionalFieldOf("fly_speed", 0.05F).forGetter(Flight::flySpeed)
+                Range.AMOUNT.optionalFieldOf("flight_cost", 0D).forGetter(Flight::flightCost),
+                Range.AMOUNT.optionalFieldOf("hover_cost", 0D).forGetter(Flight::hoverCost),
+                Range.MOTION.optionalFieldOf("thrust", 0D).forGetter(Flight::thrust),
+                Range.MOTION.optionalFieldOf("max_climb", 0.4D).forGetter(Flight::maxClimb),
+                Range.MOTION.optionalFieldOf("hover_fall", 0.1D).forGetter(Flight::hoverFall),
+                Codec.floatRange(0F, (float) MAX_MOTION).optionalFieldOf("fly_speed", 0.05F).forGetter(Flight::flySpeed)
         ).apply(i, Flight::new));
     }
 
     /** Quantum Shield numbers. Idle cost is per tick, damage cost per point of damage stopped. */
     public record Shield(double idleCost, double damageCost, double deathCost) {
         public static final Codec<Shield> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Codec.DOUBLE.optionalFieldOf("idle_cost", 0D).forGetter(Shield::idleCost),
-                Codec.DOUBLE.optionalFieldOf("damage_cost", 0D).forGetter(Shield::damageCost),
-                Codec.DOUBLE.optionalFieldOf("death_cost", 0D).forGetter(Shield::deathCost)
+                Range.AMOUNT.optionalFieldOf("idle_cost", 0D).forGetter(Shield::idleCost),
+                Range.AMOUNT.optionalFieldOf("damage_cost", 0D).forGetter(Shield::damageCost),
+                Range.AMOUNT.optionalFieldOf("death_cost", 0D).forGetter(Shield::deathCost)
         ).apply(i, Shield::new));
     }
 
@@ -46,23 +61,23 @@ public record GearStats(double capacity, double transfer, double useCost, float 
     public record Mode(String name, int radius, float speed, float cost, int level) {
         public static final Codec<Mode> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("name").forGetter(Mode::name),
-                Codec.INT.optionalFieldOf("radius", 0).forGetter(Mode::radius),
-                Codec.FLOAT.optionalFieldOf("speed", 1F).forGetter(Mode::speed),
-                Codec.FLOAT.optionalFieldOf("cost", 1F).forGetter(Mode::cost),
-                Codec.INT.optionalFieldOf("level", 0).forGetter(Mode::level)
+                Codec.intRange(0, MAX_RADIUS).optionalFieldOf("radius", 0).forGetter(Mode::radius),
+                Range.FACTOR.optionalFieldOf("speed", 1F).forGetter(Mode::speed),
+                Range.FACTOR.optionalFieldOf("cost", 1F).forGetter(Mode::cost),
+                Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("level", 0).forGetter(Mode::level)
         ).apply(i, Mode::new));
     }
 
     public static final Codec<GearStats> CODEC = RecordCodecBuilder.create(i -> i.group(
-            Codec.DOUBLE.fieldOf("capacity").forGetter(GearStats::capacity),
-            Codec.DOUBLE.optionalFieldOf("transfer", 0D).forGetter(GearStats::transfer),
-            Codec.DOUBLE.optionalFieldOf("use_cost", 0D).forGetter(GearStats::useCost),
-            Codec.FLOAT.optionalFieldOf("dig_speed", 1F).forGetter(GearStats::digSpeed),
+            Range.AMOUNT.fieldOf("capacity").forGetter(GearStats::capacity),
+            Range.AMOUNT.optionalFieldOf("transfer", 0D).forGetter(GearStats::transfer),
+            Range.AMOUNT.optionalFieldOf("use_cost", 0D).forGetter(GearStats::useCost),
+            Range.FACTOR.optionalFieldOf("dig_speed", 1F).forGetter(GearStats::digSpeed),
             Flight.CODEC.optionalFieldOf("flight").forGetter(GearStats::flight),
             Shield.CODEC.optionalFieldOf("shield").forGetter(GearStats::shield),
             Mode.CODEC.listOf().optionalFieldOf("modes", List.of()).forGetter(GearStats::modes),
-            Codec.DOUBLE.optionalFieldOf("xp_factor", 0D).forGetter(GearStats::xpFactor),
-            Codec.INT.optionalFieldOf("max_blocks", 0).forGetter(GearStats::maxBlocks)
+            Range.AMOUNT.optionalFieldOf("xp_factor", 0D).forGetter(GearStats::xpFactor),
+            Codec.intRange(0, MAX_TREE_BLOCKS).optionalFieldOf("max_blocks", 0).forGetter(GearStats::maxBlocks)
     ).apply(i, GearStats::new));
 
     public static final DataMapType<Item, GearStats> GEAR = DataMapType

@@ -3,7 +3,10 @@ package com.oculifelis.gravisuitcontra.gametest;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JsonOps;
 import com.oculifelis.gravisuitcontra.GearConfig;
 import com.oculifelis.gravisuitcontra.GearConfig.Group;
 import com.oculifelis.gravisuitcontra.GraviSuitContra;
@@ -73,6 +76,7 @@ public final class GraviSuitContraGameTests {
 
     static {
         test("data_loaded", GraviSuitContraGameTests::dataLoaded);
+        test("data_limits", GraviSuitContraGameTests::dataLimits);
         test("recipes_present", GraviSuitContraGameTests::recipesPresent);
         test("energy_charge_drain", GraviSuitContraGameTests::energyChargeDrain, Group.MINING_TOOLS);
         test("flight_toggle", GraviSuitContraGameTests::flightToggle, Group.GRAVITATION_CHESTPLATE);
@@ -172,6 +176,37 @@ public final class GraviSuitContraGameTests {
             h.assertTrue(GearStats.lookup(ModItems.GRAVITATION_CHESTPLATE.get()).orElseThrow().shield().isPresent(), "chestplate shield");
         }
         h.succeed();
+    }
+
+    /** Numbers a data pack may and may not give. The shipped file passing is what data_loaded checks. */
+    private static void dataLimits(GameTestHelper h) {
+        for (String good : List.of(
+                "{'capacity': 0}",
+                "{'capacity': 1e15, 'transfer': 1e9, 'use_cost': 0, 'dig_speed': 2000, 'xp_factor': 200, 'max_blocks': 4096}",
+                "{'capacity': 1, 'flight': {'flight_cost': 0, 'thrust': 2, 'max_climb': 3, 'fly_speed': 1}, 'shield': {'idle_cost': 0}}",
+                "{'capacity': 1, 'modes': [{'name': 'normal', 'radius': 8, 'speed': 5, 'cost': 0, 'level': 9}]}")) {
+            h.assertTrue(gear(good).isSuccess(), "accepted: " + good);
+        }
+        for (String bad : List.of(
+                "{'capacity': -1}",
+                "{'capacity': 1, 'transfer': -1}",
+                "{'capacity': 1, 'use_cost': -1}",
+                "{'capacity': 1, 'max_blocks': 100000}",
+                "{'capacity': 1, 'flight': {'flight_cost': -1}}",
+                "{'capacity': 1, 'flight': {'hover_cost': -1}}",
+                "{'capacity': 1, 'shield': {'idle_cost': -1}}",
+                "{'capacity': 1, 'shield': {'damage_cost': -1}}",
+                "{'capacity': 1, 'shield': {'death_cost': -1}}",
+                "{'capacity': 1, 'modes': [{'name': 'normal', 'radius': 300}]}",
+                "{'capacity': 1, 'modes': [{'name': 'normal', 'radius': -1}]}",
+                "{'capacity': 1, 'modes': [{'name': 'normal', 'cost': -1}]}")) {
+            h.assertTrue(gear(bad).isError(), "refused: " + bad);
+        }
+        h.succeed();
+    }
+
+    private static DataResult<GearStats> gear(String json) {
+        return GearStats.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json.replace('\'', '"')));
     }
 
     private static void recipesPresent(GameTestHelper h) {
