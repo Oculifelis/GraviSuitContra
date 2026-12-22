@@ -26,7 +26,7 @@ Press G to toggle flight or hover, and M to cycle tool modes or switch the Quant
 
 Datapacks can edit capacities, transfer rates, flight and shield costs, mining speeds, modes, and drill levels through the `gravisuitcontra:gear` item data map. The Quantum Shield armor pieces come from the item tags `gravisuitcontra:shield_helmet`, `gravisuitcontra:shield_leggings`, and `gravisuitcontra:shield_boots`.
 
-`config/gravisuitcontra-common.toml` has an on/off switch for each gear group: Gravitation Chestplate, jetpacks, lappacks, mining tools, and Vajra. Changes need a restart.
+`config/gravisuitcontra-common.toml` has an on/off switch for each gear group: Gravitation Chestplate, jetpacks, lappacks, mining tools, and Vajra. Changes need a restart. Switching a group off removes its items from existing worlds, and the Gravitation Chestplate cannot be crafted while lappacks are off.
 
 Every energy item accepts FE from other mods, and carries Thaumaturge aspects when Thaumaturge is installed.
 
