@@ -10,6 +10,7 @@ import com.oculifelis.gravisuitcontra.item.ElectricToolItem;
 import com.oculifelis.gravisuitcontra.item.GravitationChestplateItem;
 import com.oculifelis.gravisuitcontra.item.JetpackGear;
 import com.oculifelis.gravisuitcontra.registry.ModComponents;
+import dev.ftb.mods.ftbic.events.QuantumFlightHandler;
 import dev.ftb.mods.ftbic.item.BatteryItem;
 import dev.ftb.mods.ftbic.item.FTBICItems;
 import dev.ftb.mods.ftbic.util.BatterySlotHelper;
@@ -120,22 +121,25 @@ public final class GearEvents {
                 item.setEnergy(chest, next);
                 sp.resetFallDistance();
                 if (next < flight.flightCost()) {
-                    revokeFlight(sp, false);
+                    revokeFlight(sp);
                 }
             }
         } else if (granted) {
-            boolean ftbicQuantumFlight = chest.is(FTBICItems.QUANTUM_CHESTPLATE.get())
-                    && chest.getItem() instanceof EnergyItemHandler h && h.getEnergy(chest) > 0D;
-            revokeFlight(sp, ftbicQuantumFlight);
+            revokeFlight(sp);
         }
     }
 
-    private static void revokeFlight(ServerPlayer sp, boolean keepMayfly) {
+    /**
+     * Takes flight back. FTB Industrial Contraptions only takes back flight it gave itself, so a player who swapped to
+     * its Quantum Chestplate gets flight from that mod again here, while still in the air.
+     */
+    private static void revokeFlight(ServerPlayer sp) {
         var abilities = sp.getAbilities();
-        if (!keepMayfly) {
-            abilities.mayfly = false;
-            abilities.flying = false;
+        abilities.mayfly = false;
+        if (sp.getItemBySlot(EquipmentSlot.CHEST).is(FTBICItems.QUANTUM_CHESTPLATE.get())) {
+            QuantumFlightHandler.onPlayerTick(new PlayerTickEvent.Post(sp));
         }
+        if (!abilities.mayfly) abilities.flying = false;
         abilities.setFlyingSpeed(DEFAULT_FLY_SPEED);
         sp.getPersistentData().remove(FLIGHT_FLAG);
         sp.onUpdateAbilities();

@@ -17,6 +17,7 @@ import com.oculifelis.gravisuitcontra.logic.GearEvents;
 import com.oculifelis.gravisuitcontra.logic.JetpackLogic;
 import com.oculifelis.gravisuitcontra.registry.ModComponents;
 import com.oculifelis.gravisuitcontra.registry.ModItems;
+import dev.ftb.mods.ftbic.events.QuantumFlightHandler;
 import dev.ftb.mods.ftbic.util.EnergyItemHandler;
 import java.io.IOException;
 import java.io.Reader;
@@ -68,6 +69,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 @EventBusSubscriber(modid = GraviSuitContra.MODID)
@@ -90,6 +92,7 @@ public final class GraviSuitContraGameTests {
         test("vajra_silk", GraviSuitContraGameTests::vajraSilk, Group.VAJRA);
         test("jetpack_server_hover", GraviSuitContraGameTests::jetpackServerHover, Group.JETPACKS);
         test("flight_creative_speed_reset", GraviSuitContraGameTests::flightCreativeSpeedReset, Group.GRAVITATION_CHESTPLATE);
+        test("flight_quantum_swap", GraviSuitContraGameTests::flightQuantumSwap, Group.GRAVITATION_CHESTPLATE);
         test("shield_iframes", GraviSuitContraGameTests::shieldIframes, Group.GRAVITATION_CHESTPLATE);
         test("drill_area_reserve", GraviSuitContraGameTests::drillAreaReserve, Group.MINING_TOOLS);
         test("unpowered_melee_and_shear", GraviSuitContraGameTests::unpoweredMeleeAndShear, Group.MINING_TOOLS);
@@ -436,6 +439,28 @@ public final class GraviSuitContraGameTests {
         h.assertTrue(JetpackLogic.tick(sp, false, false), "server hover engages from knownMovement");
         near(h, energy(sp.getItemBySlot(EquipmentSlot.CHEST)), 997D, "server hover drains energy");
         h.assertTrue(sp.fallDistance == 0D, "server hover clears fall distance");
+        h.succeed();
+    }
+
+    /** Swapping to a Quantum Chestplate in the air keeps flight, and taking that off ends it. */
+    private static void flightQuantumSwap(GameTestHelper h) {
+        ServerPlayer sp = player(h, "flight_swap");
+        ItemStack chest = charged(ModItems.GRAVITATION_CHESTPLATE.get(), 1_000D);
+        chest.set(ModComponents.FLIGHT.get(), true);
+        sp.setItemSlot(EquipmentSlot.CHEST, chest);
+        GearEvents.tickFlight(sp);
+        sp.getAbilities().flying = true;
+        ItemStack quantum = new ItemStack(ftbic("quantum_chestplate"));
+        ((EnergyItemHandler) quantum.getItem()).setEnergy(quantum, 1_000_000D);
+        sp.setItemSlot(EquipmentSlot.CHEST, quantum);
+        QuantumFlightHandler.onPlayerTick(new PlayerTickEvent.Post(sp));
+        GearEvents.tickFlight(sp);
+        h.assertTrue(sp.getAbilities().mayfly && sp.getAbilities().flying, "flight kept with the quantum chestplate");
+        h.assertTrue(sp.getAbilities().getFlyingSpeed() == GearEvents.DEFAULT_FLY_SPEED, "fly speed restored");
+        sp.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        QuantumFlightHandler.onPlayerTick(new PlayerTickEvent.Post(sp));
+        GearEvents.tickFlight(sp);
+        h.assertTrue(!sp.getAbilities().mayfly && !sp.getAbilities().flying, "flight ends without a chestplate");
         h.succeed();
     }
 
