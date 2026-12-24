@@ -381,6 +381,7 @@ public final class GearEvents {
                             if (dx == 0 && dy == 0 && dz == 0) continue;
                             BlockPos next = at.offset(dx, dy, dz);
                             if (!visited.add(next) || !level.isLoaded(next) || !level.getBlockState(next).is(BlockTags.LOGS)) continue;
+                            if (level.getBlockState(next).getDestroySpeed(level, next) < 0F) continue; // unbreakable
                             if (count >= max || (!creative && tool.getEnergy(held) < minEnergy)) return count;
                             if (sp.gameMode.destroyBlock(next)) {
                                 count++;

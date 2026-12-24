@@ -45,6 +45,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.GsonHelper;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -87,6 +88,7 @@ public final class GraviSuitContraGameTests {
         test("drill_levels", GraviSuitContraGameTests::drillLevels, Group.MINING_TOOLS);
         test("drill_area", GraviSuitContraGameTests::drillArea, Group.MINING_TOOLS);
         test("treecapitator", GraviSuitContraGameTests::treecapitator, Group.MINING_TOOLS);
+        test("treecapitator_unbreakable", GraviSuitContraGameTests::treecapitatorUnbreakable, Group.MINING_TOOLS);
         test("chainsaw_shears", GraviSuitContraGameTests::chainsawShears, Group.MINING_TOOLS);
         test("lappack_charging", GraviSuitContraGameTests::lappackCharging, Group.LAPPACKS, Group.MINING_TOOLS);
         test("vajra_silk", GraviSuitContraGameTests::vajraSilk, Group.VAJRA);
@@ -364,6 +366,22 @@ public final class GraviSuitContraGameTests {
         h.assertBlockPresent(Blocks.OAK_LEAVES, new BlockPos(6, 6, 6));
         h.assertBlockPresent(Blocks.OAK_LOG, new BlockPos(2, 2, 6));
         near(h, energy(sp.getMainHandItem()), 100_000D - 5 * 80D, "energy per log");
+        h.succeed();
+    }
+
+    /** The test data tags bedrock as a log, to stand in for an unbreakable log from another mod. */
+    private static void treecapitatorUnbreakable(GameTestHelper h) {
+        h.assertTrue(Blocks.BEDROCK.defaultBlockState().is(BlockTags.LOGS), "bedrock is a log in the test data");
+        ServerPlayer sp = player(h, "saw_unbreakable");
+        ItemStack saw = charged(ModItems.ADVANCED_CHAINSAW.get(), 100_000D);
+        saw.set(ModComponents.MODE.get(), 1);
+        sp.setItemInHand(InteractionHand.MAIN_HAND, saw);
+        h.setBlock(new BlockPos(6, 2, 6), Blocks.OAK_LOG);
+        h.setBlock(new BlockPos(6, 3, 6), Blocks.OAK_LOG);
+        h.setBlock(new BlockPos(6, 4, 6), Blocks.BEDROCK);
+        sp.gameMode.destroyBlock(h.absolutePos(new BlockPos(6, 2, 6)));
+        h.assertBlockPresent(Blocks.AIR, new BlockPos(6, 3, 6));
+        h.assertBlockPresent(Blocks.BEDROCK, new BlockPos(6, 4, 6));
         h.succeed();
     }
 
